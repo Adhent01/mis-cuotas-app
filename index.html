@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mis Cuotas</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; background: #f6f7f9; color: #111; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; box-sizing: border-box; }
+    button { background: #111827; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e5e7eb; }
+    .hidden { display: none; }
+    ul { padding-left: 18px; margin: 8px 0 0; }
+    li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <h2>Mis Cuotas</h2>
+
+  <div id="auth-box" class="card">
+    <h3>Entrar o crear cuenta</h3>
+    <input id="email" type="email" placeholder="tu@correo.com" />
+    <input id="password" type="password" placeholder="Contraseña (mín. 6 caracteres)" />
+    <div class="row">
+      <button onclick="login()">Iniciar sesión</button>
+      <button onclick="signup()">Registrarse</button>
+    </div>
+    <p id="auth-msg"></p>
+  </div>
+
+  <div id="app-box" class="hidden">
+    <div class="card">
+      <div class="row">
+        <span id="user-email" class="pill"></span>
+        <button onclick="logout()">Salir</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Nueva deuda / cuota</h3>
+      <input id="persona" placeholder="Nombre de la persona (ej. Juan Pérez)" />
+      <select id="tipo">
+        <option value="me_deben">Me deben</option>
+        <option value="debo_yo">Debo yo</option>
+      </select>
+      <input id="producto" placeholder="Producto (ej. Celular)" />
+      <input id="monto" type="number" placeholder="Monto total (ej. 100000)" />
+      <input id="cuotas" type="number" value="3" min="1" max="36" placeholder="N° de cuotas mensuales" />
+      <button onclick="crearDeuda()">Guardar en la nube</button>
+    </div>
+
+    <div id="lista"></div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const SUPABASE_URL = 'https://bnhqnutighabgcexffoy.supabase.co';
+    const SUPABASE_ANON_KEY = 'PEGA_AQUI_TU_CLAVE_ANON_O_PUBLISHABLE';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    window.login = async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      document.getElementById('auth-msg').textContent = error ? error.message : '';
+      syncAuth();
+    };
+
+    window.signup = async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const { error } = await supabase.auth.signUp({ email, password });
+      document.getElementById('auth-msg').textContent = error ? error.message : 'Revisa tu correo para confirmar la cuenta.';
+    };
+
+    window.logout = async () => {
+      await supabase.auth.signOut();
+      syncAuth();
+    };
+
+    window.crearDeuda = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const nombre = document.getElementById('persona').value.trim();
+      const tipo = document.getElementById('tipo').value;
+      const producto = document.getElementById('producto').value.trim();
+      const montoTotal = Number(document.getElementById('monto').value);
+      const numCuotas = Number(document.getElementById('cuotas').value);
+      if (!nombre || !producto || !montoTotal || !numCuotas) return;
+
+      const { data: persona, error: e1 } = await supabase
+        .from('personas')
+        .insert({ user_id: user.id, nombre })
+        .select()
+        .single();
+      if (e1) return alert(e1.message);
+
+      const { data: deuda, error: e2 } = await supabase
+        .from('deudas')
+        .insert({ user_id: user.id, persona_id: persona.id, tipo, producto, monto_total: montoTotal, num_cuotas: numCuotas })
+        .select()
+        .single();
+      if (e2) return alert(e2.message);
+
+      const montoCuota = Math.round(montoTotal / numCuotas);
+      const hoy = new Date();
+      const filas = Array.from({ length: numCuotas }, (_, i) => {
+        const fecha = new Date(hoy.getFullYear(), hoy.getMonth() + i + 1, 1);
+        return {
+          user_id: user.id,
+          deuda_id: deuda.id,
+          numero: i + 1,
+          monto: montoCuota,
+          fecha_vencimiento: fecha.toISOString().slice(0, 10),
+          pagada: false
+        };
+      });
+      const { error: e3 } = await supabase.from('cuotas').insert(filas);
+      if (e3) return alert(e3.message);
+
+      cargarDatos();
+    };
+
+    async function cargarDatos() {
+      const { data: deudas } = await supabase
+        .from('deudas')
+        .select('id, tipo, producto, monto_total, num_cuotas, personas(nombre), cuotas(id, numero, monto, fecha_vencimiento, pagada)')
+        .order('created_at', { ascending: false });
+
+      const cont = document.getElementById('lista');
+      cont.innerHTML = (deudas || []).map(d => `
+        <div class="card">
+          <strong>${d.personas?.nombre || ''}</strong> · <span class="pill">${d.tipo === 'me_deben' ? 'Me deben' : 'Debo yo'}</span>
+          <div>${d.producto} — $${Number(d.monto_total).toLocaleString('es-CL')}</div>
+          <ul>
+            ${(d.cuotas || []).sort((a,b) => a.numero - b.numero).map(c => `
+              <li>
+                <label>
+                  <input type="checkbox" ${c.pagada ? 'checked' : ''} onchange="toggleCuota('${c.id}', this.checked)" />
+                  Cuota ${c.numero}/${d.num_cuotas}: $${Number(c.monto).toLocaleString('es-CL')} (vence ${c.fecha_vencimiento})
+                </label>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `).join('');
+    }
+
+    window.toggleCuota = async (id, pagada) => {
+      await supabase.from('cuotas').update({ pagada, pagada_en: pagada ? new Date().toISOString() : null }).eq('id', id);
+    };
+
+    async function syncAuth() {
+      const { data: { user } } = await supabase.auth.getUser();
+      document.getElementById('auth-box').classList.toggle('hidden', !!user);
+      document.getElementById('app-box').classList.toggle('hidden', !user);
+      if (user) {
+        document.getElementById('user-email').textContent = user.email;
+        cargarDatos();
+      }
+    }
+
+    syncAuth();
+  </script>
+</body>
+</html>
