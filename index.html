@@ -2,58 +2,530 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Mis Cuotas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Mis Cuentas</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; background: #f6f7f9; color: #111; }
-    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-    input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; box-sizing: border-box; }
-    input[type="checkbox"] { width: auto; margin-top: 0; margin-right: 6px; }
-    button { background: #111827; color: #fff; border: none; cursor: pointer; font-weight: 600; }
-    .row { display: flex; gap: 8px; align-items: center; }
-    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e5e7eb; white-space: nowrap; }
-    .hidden { display: none; }
-    ul { padding-left: 18px; margin: 8px 0 0; }
-    li { margin-bottom: 6px; }
-    #auth-msg { font-size: 14px; color: #b91c1c; margin-top: 8px; }
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --green-bg: #dcfce7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --amber-bg: #fef3c7;
+      --amber: #b45309;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 100px;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 16px 24px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* AUTH */
+    .auth-wrap {
+      max-width: 400px;
+      margin: 48px auto;
+      padding: 0 16px;
+    }
+    .auth-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .auth-card h1 {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      letter-spacing: -0.5px;
+    }
+    .auth-card p.sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 18px;
+    }
+    .field {
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 10px;
+      outline: none;
+    }
+    .field:focus {
+      background: #fff;
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+    }
+    .btn-row { display: flex; gap: 10px; margin-top: 6px; }
+    .btn {
+      flex: 1;
+      height: 46px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #111827; color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-soft { background: #e5e7eb; color: var(--text); }
+    .btn-danger { background: var(--red-bg); color: var(--red); }
+    #auth-msg { font-size: 13px; color: var(--red); margin-top: 10px; text-align: center; }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+    }
+    .avatar-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: #e5e7eb;
+      color: #4b5563;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* SEGMENTED TABS */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #e5e7eb;
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      gap: 4px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      border-radius: 11px;
+      padding: 10px 8px;
+      cursor: pointer;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+    .tab-btn.active {
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .tab-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .tab-title.green { color: var(--green-dark); }
+    .tab-title.red { color: var(--red); }
+    .tab-sub {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* SUMMARY CARD */
+    .summary-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .summary-top {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .summary-top span.green { color: var(--green-dark); }
+    .summary-top span.red { color: var(--red); }
+    .progress-track {
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .progress-fill.red { background: var(--red); }
+    .summary-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* SEARCH */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      width: 100%;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 0 14px 0 38px;
+      font-size: 15px;
+      outline: none;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    /* PERSON CARDS */
+    .person-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .person-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      cursor: pointer;
+    }
+    .initials {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #e5e7eb;
+      color: #1f2937;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .person-info { flex: 1; min-width: 0; }
+    .person-name { font-size: 16px; font-weight: 700; }
+    .person-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .person-sub.green { color: var(--green-dark); font-weight: 600; }
+    .person-sub.red { color: var(--red); font-weight: 600; }
+    .chevron { color: var(--muted); font-size: 14px; }
+
+    .person-body {
+      border-top: 1px solid #f1f5f9;
+      padding: 10px 14px 14px;
+      background: #fafbfc;
+    }
+    .debt-block {
+      margin-bottom: 12px;
+    }
+    .debt-block:last-child { margin-bottom: 0; }
+    .debt-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cuota-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      font-size: 13px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .cuota-row:last-child { border-bottom: none; }
+    .cuota-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .cuota-left input { width: 17px; height: 17px; accent-color: var(--green); }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-pending { background: var(--amber-bg); color: var(--amber); }
+    .badge-paid { background: var(--green-bg); color: var(--green-dark); }
+    .empty-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    /* FLOATING ACTION BUTTON */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 84px;
+      background: #fff;
+      color: #111827;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      cursor: pointer;
+      z-index: 20;
+    }
+    .fab-plus {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(10px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-item.active { color: #111827; }
+    .nav-icon { font-size: 18px; }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: #fff;
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { font-size: 18px; font-weight: 800; }
+    .close-btn {
+      border: none;
+      background: #f3f4f6;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
-  <h2>Mis Cuotas</h2>
 
-  <div id="auth-box" class="card">
-    <h3>Entrar o crear cuenta</h3>
-    <input id="email" type="email" placeholder="tu@correo.com" />
-    <input id="password" type="password" placeholder="Contraseña (mín. 6 caracteres)" />
-    <div class="row">
-      <button onclick="login()">Iniciar sesión</button>
-      <button onclick="signup()">Registrarse</button>
+  <!-- PANTALLA LOGIN -->
+  <div id="auth-box" class="auth-wrap">
+    <div class="auth-card">
+      <h1>Mis Cuentas</h1>
+      <p class="sub">Control de deudas y cuotas mensuales en la nube.</p>
+      <input id="email" class="field" type="email" placeholder="tu@correo.com" />
+      <input id="password" class="field" type="password" placeholder="Contraseña (mín. 6 caracteres)" />
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="login()">Iniciar sesión</button>
+        <button class="btn btn-soft" onclick="signup()">Registrarse</button>
+      </div>
+      <p id="auth-msg"></p>
     </div>
-    <p id="auth-msg"></p>
   </div>
 
-  <div id="app-box" class="hidden">
-    <div class="card">
-      <div class="row">
-        <span id="user-email" class="pill"></span>
-        <button onclick="logout()">Salir</button>
+  <!-- APP PRINCIPAL -->
+  <div id="app-box" class="app hidden">
+    <div class="header">
+      <h1>Mis Cuentas</h1>
+      <button class="avatar-btn" onclick="switchNav('ajustes')" title="Ajustes">👤</button>
+    </div>
+
+    <!-- VISTA DEUDAS / INICIO -->
+    <div id="view-deudas">
+      <div class="tabs">
+        <button id="tab-me-deben" class="tab-btn active" onclick="setTipoFiltro('me_deben')">
+          <span class="tab-title green">ME DEBEN</span>
+          <span id="tab-total-me-deben" class="tab-sub">$0 total</span>
+        </button>
+        <button id="tab-debo-yo" class="tab-btn" onclick="setTipoFiltro('debo_yo')">
+          <span class="tab-title red">DEBO YO</span>
+          <span id="tab-total-debo-yo" class="tab-sub">$0 total</span>
+        </button>
+      </div>
+
+      <div class="summary-card">
+        <div id="summary-title" class="summary-top">Total por Cobrar: <span class="green">$0 CLP</span></div>
+        <div class="progress-track">
+          <div id="summary-bar" class="progress-fill"></div>
+        </div>
+        <div id="summary-meta" class="summary-meta">0 personas · 0 cuotas pendientes</div>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="search-input" class="search-input" type="text" placeholder="Buscar persona o producto..." oninput="renderizar()" />
+      </div>
+
+      <div id="lista"></div>
+    </div>
+
+    <!-- VISTA CALENDARIO -->
+    <div id="view-calendario" class="hidden">
+      <div class="summary-card">
+        <div class="summary-top">Próximos vencimientos</div>
+        <div id="lista-calendario"></div>
       </div>
     </div>
 
-    <div class="card">
-      <h3>Nueva deuda / cuota</h3>
-      <input id="persona" placeholder="Nombre de la persona (ej. Juan Pérez)" />
-      <select id="tipo">
+    <!-- VISTA AJUSTES -->
+    <div id="view-ajustes" class="hidden">
+      <div class="summary-card">
+        <div class="summary-top">Mi Cuenta</div>
+        <p id="user-email" style="font-size:14px;color:var(--muted);margin-bottom:14px;"></p>
+        <button class="btn btn-danger" style="width:100%;" onclick="logout()">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <!-- BOTÓN FLOTANTE -->
+    <button id="fab-btn" class="fab" onclick="openModal()">
+      <span class="fab-plus">+</span>
+      <span>Registrar Deuda / Cuota</span>
+    </button>
+
+    <!-- BARRA INFERIOR -->
+    <div class="bottom-nav">
+      <button id="nav-inicio" class="nav-item" onclick="switchNav('inicio')">
+        <span class="nav-icon">🏠</span>
+        <span>Inicio</span>
+      </button>
+      <button id="nav-deudas" class="nav-item active" onclick="switchNav('deudas')">
+        <span class="nav-icon">💳</span>
+        <span>Deudas</span>
+      </button>
+      <button id="nav-calendario" class="nav-item" onclick="switchNav('calendario')">
+        <span class="nav-icon">📅</span>
+        <span>Calendario</span>
+      </button>
+      <button id="nav-ajustes" class="nav-item" onclick="switchNav('ajustes')">
+        <span class="nav-icon">⚙️</span>
+        <span>Ajustes</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVA DEUDA -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>Registrar Deuda / Cuota</h2>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <input id="persona" class="field" placeholder="Nombre de la persona (ej. Juan Pérez)" />
+      <select id="tipo" class="field">
         <option value="me_deben">Me deben</option>
         <option value="debo_yo">Debo yo</option>
       </select>
-      <input id="producto" placeholder="Producto (ej. Celular)" />
-      <input id="monto" type="number" placeholder="Monto total (ej. 100000)" />
-      <input id="cuotas" type="number" value="3" min="1" max="36" placeholder="N° de cuotas mensuales" />
-      <button onclick="crearDeuda()">Guardar en la nube</button>
+      <input id="producto" class="field" placeholder="Producto (ej. Celular Samsung A54)" />
+      <input id="monto" class="field" type="number" placeholder="Monto total (ej. 100000)" />
+      <input id="cuotas" class="field" type="number" value="3" min="1" max="36" placeholder="N° de cuotas mensuales" />
+      <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="crearDeuda()">Guardar en la nube</button>
     </div>
-
-    <div id="lista"></div>
   </div>
 
   <script type="module">
@@ -61,8 +533,24 @@
 
     const SUPABASE_URL = 'https://bnhqnutighabgcexffoy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_jkgol7gFZKxTuVzmY7Er5Q_NvuHrOxS';
-
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let todasDeudas = [];
+    let tipoFiltro = 'me_deben';
+    const personasAbiertas = new Set();
+
+    function clp(n) {
+      return '$' + Number(n || 0).toLocaleString('es-CL');
+    }
+
+    function iniciales(nombre) {
+      return (nombre || '?')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(p => p[0]?.toUpperCase() || '')
+        .join('') || '?';
+    }
 
     function formatearFechaLocal(fecha) {
       const y = fecha.getFullYear();
@@ -71,13 +559,48 @@
       return `${y}-${m}-${d}`;
     }
 
+    window.openModal = () => {
+      document.getElementById('tipo').value = tipoFiltro;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    };
+    window.closeModal = () => {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    };
+
+    window.setTipoFiltro = (tipo) => {
+      tipoFiltro = tipo;
+      document.getElementById('tab-me-deben').classList.toggle('active', tipo === 'me_deben');
+      document.getElementById('tab-debo-yo').classList.toggle('active', tipo === 'debo_yo');
+      renderizar();
+    };
+
+    window.togglePersona = (nombre) => {
+      if (personasAbiertas.has(nombre)) personasAbiertas.delete(nombre);
+      else personasAbiertas.add(nombre);
+      renderizar();
+    };
+
+    window.switchNav = (view) => {
+      ['inicio', 'deudas', 'calendario', 'ajustes'].forEach(v => {
+        document.getElementById('nav-' + v).classList.toggle('active', v === view);
+      });
+      const showMain = view === 'inicio' || view === 'deudas';
+      document.getElementById('view-deudas').classList.toggle('hidden', !showMain);
+      document.getElementById('view-calendario').classList.toggle('hidden', view !== 'calendario');
+      document.getElementById('view-ajustes').classList.toggle('hidden', view !== 'ajustes');
+      document.getElementById('fab-btn').classList.toggle('hidden', view === 'ajustes');
+      if (view === 'calendario') renderCalendario();
+    };
+
     window.login = async () => {
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const msg = document.getElementById('auth-msg');
+      msg.style.color = '#6b7280';
       msg.textContent = 'Ingresando...';
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
+        msg.style.color = '#dc2626';
         msg.textContent = error.message;
         return;
       }
@@ -90,8 +613,8 @@
       const password = document.getElementById('password').value;
       const msg = document.getElementById('auth-msg');
       const { error } = await supabase.auth.signUp({ email, password });
-      msg.style.color = error ? '#b91c1c' : '#15803d';
-      msg.textContent = error ? error.message : 'Revisa tu correo para confirmar la cuenta.';
+      msg.style.color = error ? '#dc2626' : '#15803d';
+      msg.textContent = error ? error.message : 'Cuenta creada. Revisa tu correo si pide confirmación.';
     };
 
     window.logout = async () => {
@@ -146,6 +669,9 @@
       document.getElementById('producto').value = '';
       document.getElementById('monto').value = '';
       document.getElementById('cuotas').value = '3';
+      closeModal();
+      personasAbiertas.add(nombre);
+      tipoFiltro = tipo;
       await cargarDatos();
     };
 
@@ -159,26 +685,132 @@
         return alert('Error al cargar deudas: ' + error.message);
       }
 
+      todasDeudas = deudas || [];
+      renderizar();
+    }
+
+    window.renderizar = () => {
+      let totMeDeben = 0;
+      let totDeboYo = 0;
+
+      for (const d of todasDeudas) {
+        const pendiente = (d.cuotas || []).filter(c => !c.pagada).reduce((s, c) => s + Number(c.monto || 0), 0);
+        if (d.tipo === 'me_deben') totMeDeben += pendiente;
+        else totDeboYo += pendiente;
+      }
+
+      document.getElementById('tab-total-me-deben').textContent = `${clp(totMeDeben)} total`;
+      document.getElementById('tab-total-debo-yo').textContent = `${clp(totDeboYo)} total`;
+
+      const filtradas = todasDeudas.filter(d => d.tipo === tipoFiltro);
+      const totalMonto = filtradas.reduce((s, d) => s + Number(d.monto_total || 0), 0);
+      const totalPendiente = filtradas.reduce((s, d) => s + (d.cuotas || []).filter(c => !c.pagada).reduce((a, c) => a + Number(c.monto || 0), 0), 0);
+      const totalCuotasPend = filtradas.reduce((s, d) => s + (d.cuotas || []).filter(c => !c.pagada).length, 0);
+      const pagadoPct = totalMonto > 0 ? Math.min(100, Math.round(((totalMonto - totalPendiente) / totalMonto) * 100)) : 0;
+
+      const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
+      const grupos = {};
+
+      for (const d of filtradas) {
+        const nombre = d.personas?.nombre || 'Sin nombre';
+        if (q && !nombre.toLowerCase().includes(q) && !(d.producto || '').toLowerCase().includes(q)) continue;
+        if (!grupos[nombre]) grupos[nombre] = [];
+        grupos[nombre].push(d);
+      }
+
+      const nombres = Object.keys(grupos);
+      const isGreen = tipoFiltro === 'me_deben';
+      const label = isGreen ? 'Total por Cobrar' : 'Total por Pagar';
+      const colorClass = isGreen ? 'green' : 'red';
+
+      document.getElementById('summary-title').innerHTML = `${label}: <span class="${colorClass}">${clp(totalPendiente)} CLP</span>`;
+      const bar = document.getElementById('summary-bar');
+      bar.style.width = `${pagadoPct}%`;
+      bar.classList.toggle('red', !isGreen);
+      document.getElementById('summary-meta').textContent = `${Object.keys(filtradas.reduce((m, d) => { m[d.personas?.nombre || 'Sin nombre'] = 1; return m; }, {})).length} personas · ${totalCuotasPend} cuotas pendientes`;
+
       const cont = document.getElementById('lista');
-      if (!deudas || deudas.length === 0) {
-        cont.innerHTML = '<div class="card">Aún no tienes deudas registradas.</div>';
+      if (nombres.length === 0) {
+        cont.innerHTML = '<div class="empty-card">Aún no tienes deudas en esta categoría.</div>';
         return;
       }
 
-      cont.innerHTML = deudas.map(d => `
-        <div class="card">
-          <strong>${d.personas?.nombre || ''}</strong> · <span class="pill">${d.tipo === 'me_deben' ? 'Me deben' : 'Debo yo'}</span>
-          <div>${d.producto} — $${Number(d.monto_total).toLocaleString('es-CL')}</div>
-          <ul>
-            ${(d.cuotas || []).sort((a,b) => a.numero - b.numero).map(c => `
-              <li>
-                <label>
-                  <input type="checkbox" ${c.pagada ? 'checked' : ''} onchange="toggleCuota('${c.id}', this.checked, this)" />
-                  Cuota ${c.numero}/${d.num_cuotas}: $${Number(c.monto).toLocaleString('es-CL')} (vence ${c.fecha_vencimiento})
-                </label>
-              </li>
-            `).join('')}
-          </ul>
+      cont.innerHTML = nombres.map(nombre => {
+        const items = grupos[nombre];
+        const pendPersona = items.reduce((s, d) => s + (d.cuotas || []).filter(c => !c.pagada).reduce((a, c) => a + Number(c.monto || 0), 0), 0);
+        const cuotasPendPersona = items.reduce((s, d) => s + (d.cuotas || []).filter(c => !c.pagada).length, 0);
+        const abierto = personasAbiertas.has(nombre);
+
+        return `
+          <div class="person-card">
+            <div class="person-head" onclick="togglePersona('${nombre.replace(/'/g, "\\'")}')">
+              <div class="initials">${iniciales(nombre)}</div>
+              <div class="person-info">
+                <div class="person-name">${nombre}</div>
+                <div class="person-sub ${colorClass}">${clp(pendPersona)} pendiente · ${items.length} prod. · ${cuotasPendPersona} cuotas</div>
+              </div>
+              <div class="chevron">${abierto ? '⌃' : '⌄'}</div>
+            </div>
+            ${abierto ? `
+              <div class="person-body">
+                ${items.map(d => {
+                  const rest = (d.cuotas || []).filter(c => !c.pagada).reduce((a, c) => a + Number(c.monto || 0), 0);
+                  const cuotasOrd = (d.cuotas || []).sort((a, b) => a.numero - b.numero);
+                  return `
+                    <div class="debt-block">
+                      <div class="debt-title">
+                        <span>${d.producto}</span>
+                        <span>${clp(rest)} restante</span>
+                      </div>
+                      ${cuotasOrd.map(c => `
+                        <div class="cuota-row">
+                          <label class="cuota-left">
+                            <input type="checkbox" ${c.pagada ? 'checked' : ''} onchange="toggleCuota('${c.id}', this.checked, this)" />
+                            <span>Cuota ${c.numero}/${d.num_cuotas} (${c.fecha_vencimiento}): <strong>${clp(c.monto)}</strong></span>
+                          </label>
+                          <span class="badge ${c.pagada ? 'badge-paid' : 'badge-pending'}">${c.pagada ? 'Pagada' : 'Pendiente'}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    };
+
+    function renderCalendario() {
+      const todasCuotas = [];
+      for (const d of todasDeudas) {
+        for (const c of (d.cuotas || [])) {
+          if (!c.pagada) {
+            todasCuotas.push({
+              persona: d.personas?.nombre || 'Sin nombre',
+              producto: d.producto,
+              tipo: d.tipo,
+              numero: c.numero,
+              total: d.num_cuotas,
+              monto: c.monto,
+              fecha: c.fecha_vencimiento
+            });
+          }
+        }
+      }
+      todasCuotas.sort((a, b) => a.fecha.localeCompare(b.fecha));
+      const cont = document.getElementById('lista-calendario');
+      if (todasCuotas.length === 0) {
+        cont.innerHTML = '<div class="summary-meta" style="margin-top:8px;">No tienes cuotas pendientes.</div>';
+        return;
+      }
+      cont.innerHTML = todasCuotas.map(c => `
+        <div class="cuota-row">
+          <div>
+            <strong>${c.persona}</strong> · ${c.producto}<br/>
+            <span style="color:var(--muted);font-size:12px;">Cuota ${c.numero}/${c.total} · Vence ${c.fecha}</span>
+          </div>
+          <span class="badge ${c.tipo === 'me_deben' ? 'badge-paid' : 'badge-pending'}">${clp(c.monto)}</span>
         </div>
       `).join('');
     }
@@ -191,7 +823,13 @@
       if (error) {
         checkbox.checked = !pagada;
         alert('No se pudo actualizar la cuota: ' + error.message);
+        return;
       }
+      for (const d of todasDeudas) {
+        const encontrada = (d.cuotas || []).find(c => c.id === id);
+        if (encontrada) encontrada.pagada = pagada;
+      }
+      renderizar();
     };
 
     async function syncAuth() {
