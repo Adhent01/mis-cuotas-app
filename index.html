@@ -281,6 +281,7 @@
       transition: width 0.25s ease;
     }
     .progress-fill.red { background: var(--red); }
+    .progress-fill.blue { background: var(--blue); }
     .summary-meta {
       font-size: 13px;
       color: var(--muted);
@@ -433,6 +434,7 @@
     }
     .badge-pending { background: var(--amber-bg); color: var(--amber); }
     .badge-paid { background: var(--green-bg); color: var(--green-dark); }
+    .badge-blue { background: var(--blue-bg); color: var(--blue); }
     .empty-card {
       background: var(--card);
       border-radius: var(--radius);
@@ -500,7 +502,7 @@
       line-height: 1;
     }
 
-    /* BOTTOM NAV */
+    /* BOTTOM NAV (5 TABS) */
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -510,15 +512,15 @@
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 10px 6px calc(12px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(5, 1fr);
+      padding: 10px 4px calc(12px + env(safe-area-inset-bottom));
       z-index: 30;
     }
     .nav-item {
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
       display: flex;
       flex-direction: column;
@@ -584,6 +586,14 @@
       font-size: 16px;
       cursor: pointer;
     }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-left: 2px;
+    }
   </style>
 </head>
 <body>
@@ -594,14 +604,14 @@
     <button onclick="aplicarActualizacion()">Actualizar</button>
   </div>
 
-  <!-- INPUT OCULTO PARA SUBIR FOTO (CUOTAS O GASTOS) -->
+  <!-- INPUT OCULTO PARA SUBIR FOTO -->
   <input id="file-comprobante" type="file" accept="image/*" class="hidden" onchange="procesarSubidaArchivo(this)" />
 
   <!-- LOGIN -->
   <div id="auth-box" class="auth-wrap">
     <div class="auth-card">
       <h1>Mis Cuentas</h1>
-      <p class="sub">Control de deudas, cuotas y gastos del mes en la nube.</p>
+      <p class="sub">Control de deudas, cuotas, gastos y viajes en la nube.</p>
       <input id="email" class="field" type="email" placeholder="tu@correo.com" />
       <input id="password" class="field" type="password" placeholder="Contraseña (mín. 6 caracteres)" />
       <div class="btn-row">
@@ -709,6 +719,57 @@
       </div>
     </div>
 
+    <!-- VISTA VIAJES -->
+    <div id="view-viajes" class="hidden">
+      <!-- Lista de viajes -->
+      <div id="viajes-lista-view">
+        <div class="summary-card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong>Mis Viajes y Salidas</strong><br/>
+            <span class="summary-meta">Fondo común, gastos y boletas.</span>
+          </div>
+          <button class="btn-sm btn-green" onclick="openViajeModal()">+ Nuevo</button>
+        </div>
+        <div id="lista-viajes"></div>
+      </div>
+
+      <!-- Detalle de un viaje seleccionado -->
+      <div id="viaje-detalle-view" class="hidden">
+        <div class="debt-actions" style="justify-content:space-between;margin-bottom:10px;">
+          <button class="btn-sm btn-soft" onclick="volverAListaViajes()">← Volver a viajes</button>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-sm btn-blue" onclick="editarViajeActual()">✏️ Editar viaje</button>
+            <button class="btn-sm btn-danger" onclick="borrarViajeActual()">🗑️ Borrar</button>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-top">
+            <span id="viaje-det-nombre">Viaje</span>
+            <span id="viaje-det-total" class="red">$0</span>
+          </div>
+          <div id="viaje-fondo-box" class="hidden" style="margin-bottom:10px;">
+            <div class="cat-head">
+              <span id="viaje-fondo-lbl">Fondo común: $0</span>
+              <span id="viaje-fondo-rest">Queda: $0</span>
+            </div>
+            <div class="progress-track">
+              <div id="viaje-fondo-bar" class="progress-fill blue"></div>
+            </div>
+          </div>
+          <div id="viaje-resumen-participantes" class="summary-meta"></div>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-top">
+            <span>Gastos del viaje</span>
+            <button class="btn-sm btn-blue" onclick="openViajeGastoModal()">+ Agregar gasto</button>
+          </div>
+          <div id="lista-viaje-gastos"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- VISTA CALENDARIO -->
     <div id="view-calendario" class="hidden">
       <div class="summary-card">
@@ -744,6 +805,10 @@
       <button id="nav-gastos" class="nav-item" onclick="switchNav('gastos')">
         <span class="nav-icon">💳</span>
         <span>Gastos</span>
+      </button>
+      <button id="nav-viajes" class="nav-item" onclick="switchNav('viajes')">
+        <span class="nav-icon">✈️</span>
+        <span>Viajes</span>
       </button>
       <button id="nav-calendario" class="nav-item" onclick="switchNav('calendario')">
         <span class="nav-icon">📅</span>
@@ -797,6 +862,47 @@
     </div>
   </div>
 
+  <!-- MODAL CREAR/EDITAR VIAJE -->
+  <div id="modal-viaje-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeViajeModal()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modal-viaje-titulo">Nuevo viaje</h2>
+        <button class="close-btn" onclick="closeViajeModal()">✕</button>
+      </div>
+      <label class="field-label">Nombre del viaje o salida</label>
+      <input id="viaje-nombre" class="field" placeholder="Ej. Vacaciones Sur 2027" />
+      <label class="field-label">Fondo común inicial (opcional, pon 0 si no hay)</label>
+      <input id="viaje-fondo" class="field" type="number" placeholder="Ej. 500000" value="0" />
+      <label class="field-label">Participantes (separados por coma)</label>
+      <input id="viaje-participantes" class="field" placeholder="Ej. Héctor, Polola" value="Héctor, Polola" />
+      <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="guardarViaje()">Guardar viaje</button>
+    </div>
+  </div>
+
+  <!-- MODAL CREAR/EDITAR GASTO DE VIAJE -->
+  <div id="modal-vgasto-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeViajeGastoModal()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modal-vgasto-titulo">Nuevo gasto de viaje</h2>
+        <button class="close-btn" onclick="closeViajeGastoModal()">✕</button>
+      </div>
+      <input id="vgasto-desc" class="field" placeholder="Qué fue (ej. Bencina, Almuerzo)" />
+      <select id="vgasto-cat" class="field">
+        <option value="Alojamiento">Alojamiento</option>
+        <option value="Transporte / Bencina">Transporte / Bencina</option>
+        <option value="Comida / Restaurantes">Comida / Restaurantes</option>
+        <option value="Supermercado">Supermercado</option>
+        <option value="Paseos / Entradas">Paseos / Entradas</option>
+        <option value="Compras / Recuerdos">Compras / Recuerdos</option>
+        <option value="Otros">Otros</option>
+      </select>
+      <input id="vgasto-monto" class="field" type="number" placeholder="Monto (ej. 35000)" />
+      <label class="field-label">Quién lo pagó</label>
+      <select id="vgasto-pagado-por" class="field"></select>
+      <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="guardarViajeGasto()">Guardar gasto</button>
+    </div>
+  </div>
+
   <!-- MODAL VISOR DE COMPROBANTE / BOLETA -->
   <div id="modal-img-backdrop" class="modal-backdrop center hidden" onclick="if(event.target===this) closeImgModal()">
     <div class="img-modal-box">
@@ -816,7 +922,7 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // CONTROL DE VERSIÓN Y AVISO DE ACTUALIZACIÓN
-    const APP_VERSION = '2.1'; // Sube este número (2.2, 2.3...) cada vez que hagas un cambio
+    const APP_VERSION = '2.2';
     window.aplicarActualizacion = () => {
       localStorage.setItem('mis_cuentas_version', APP_VERSION);
       window.location.replace(window.location.pathname + '?v=' + Date.now());
@@ -830,13 +936,18 @@
 
     let todasDeudas = [];
     let todosGastos = [];
+    let todosViajes = [];
+    let viajeActivo = null;
+    let viajeGastos = [];
     let sueldoMes = 0;
     let tipoFiltro = 'me_deben';
     let vistaActual = 'inicio';
     let editDeudaId = null;
     let editPersonaId = null;
     let editGastoId = null;
-    let subidaTarget = null; // { tipo: 'cuota' | 'gasto', id: string }
+    let editViajeId = null;
+    let editViajeGastoId = null;
+    let subidaTarget = null; // { tipo: 'cuota' | 'gasto' | 'viaje_gasto', id: string }
     const personasAbiertas = new Set();
     const completadosAbiertos = new Set();
 
@@ -866,7 +977,10 @@
 
     window.fabAction = () => {
       if (vistaActual === 'gastos') openGastoModal();
-      else openModal();
+      else if (vistaActual === 'viajes') {
+        if (viajeActivo) openViajeGastoModal();
+        else openViajeModal();
+      } else openModal();
     };
 
     window.openModal = (deuda = null) => {
@@ -892,9 +1006,7 @@
       document.getElementById('modal-backdrop').classList.remove('hidden');
     };
 
-    window.closeModal = () => {
-      document.getElementById('modal-backdrop').classList.add('hidden');
-    };
+    window.closeModal = () => document.getElementById('modal-backdrop').classList.add('hidden');
 
     window.openGastoModal = (gasto = null) => {
       if (gasto) {
@@ -913,14 +1025,60 @@
       document.getElementById('modal-gasto-backdrop').classList.remove('hidden');
     };
 
-    window.closeGastoModal = () => {
-      document.getElementById('modal-gasto-backdrop').classList.add('hidden');
-    };
+    window.closeGastoModal = () => document.getElementById('modal-gasto-backdrop').classList.add('hidden');
 
     window.closeImgModal = () => {
       document.getElementById('modal-img-backdrop').classList.add('hidden');
       document.getElementById('img-comprobante-preview').src = '';
     };
+
+    // VIAJES MODALES
+    window.openViajeModal = (viaje = null) => {
+      if (viaje) {
+        editViajeId = viaje.id;
+        document.getElementById('modal-viaje-titulo').textContent = 'Editar viaje';
+        document.getElementById('viaje-nombre').value = viaje.nombre;
+        document.getElementById('viaje-fondo').value = viaje.fondo || 0;
+        document.getElementById('viaje-participantes').value = viaje.participantes || 'Héctor, Polola';
+      } else {
+        editViajeId = null;
+        document.getElementById('modal-viaje-titulo').textContent = 'Nuevo viaje';
+        document.getElementById('viaje-nombre').value = '';
+        document.getElementById('viaje-fondo').value = '0';
+        document.getElementById('viaje-participantes').value = 'Héctor, Polola';
+      }
+      document.getElementById('modal-viaje-backdrop').classList.remove('hidden');
+    };
+
+    window.closeViajeModal = () => document.getElementById('modal-viaje-backdrop').classList.add('hidden');
+
+    window.openViajeGastoModal = (g = null) => {
+      if (!viajeActivo) return;
+      const parts = (viajeActivo.participantes || 'Héctor, Polola').split(',').map(s => s.trim()).filter(Boolean);
+      const sel = document.getElementById('vgasto-pagado-por');
+      const opciones = [];
+      if (Number(viajeActivo.fondo || 0) > 0) opciones.push('Fondo común');
+      opciones.push(...parts);
+      sel.innerHTML = opciones.map(o => `<option value="${o}">${o}</option>`).join('');
+
+      if (g) {
+        editViajeGastoId = g.id;
+        document.getElementById('modal-vgasto-titulo').textContent = 'Editar gasto de viaje';
+        document.getElementById('vgasto-desc').value = g.descripcion;
+        document.getElementById('vgasto-cat').value = g.categoria;
+        document.getElementById('vgasto-monto').value = g.monto;
+        sel.value = g.pagado_por;
+      } else {
+        editViajeGastoId = null;
+        document.getElementById('modal-vgasto-titulo').textContent = 'Nuevo gasto de viaje';
+        document.getElementById('vgasto-desc').value = '';
+        document.getElementById('vgasto-cat').value = 'Comida / Restaurantes';
+        document.getElementById('vgasto-monto').value = '';
+      }
+      document.getElementById('modal-vgasto-backdrop').classList.remove('hidden');
+    };
+
+    window.closeViajeGastoModal = () => document.getElementById('modal-vgasto-backdrop').classList.add('hidden');
 
     // COMPROBANTES Y BOLETAS (SUPABASE STORAGE)
     window.iniciarSubidaComprobante = (cuotaId) => {
@@ -937,6 +1095,13 @@
       input.click();
     };
 
+    window.iniciarSubidaBoletaViaje = (vgastoId) => {
+      subidaTarget = { tipo: 'viaje_gasto', id: vgastoId };
+      const input = document.getElementById('file-comprobante');
+      input.value = '';
+      input.click();
+    };
+
     window.procesarSubidaArchivo = async (input) => {
       const file = input.files?.[0];
       if (!file || !subidaTarget) return;
@@ -945,8 +1110,7 @@
       if (!user) return alert('Sesión no válida.');
 
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-      const prefijo = subidaTarget.tipo === 'gasto' ? 'gasto' : 'cuota';
-      const path = `${user.id}/${prefijo}-${subidaTarget.id}-${Date.now()}.${ext}`;
+      const path = `${user.id}/${subidaTarget.tipo}-${subidaTarget.id}-${Date.now()}.${ext}`;
 
       const { error: upErr } = await supabase.storage
         .from('comprobantes')
@@ -955,25 +1119,22 @@
       if (upErr) return alert('Error al subir archivo: ' + upErr.message);
 
       if (subidaTarget.tipo === 'cuota') {
-        const { error: dbErr } = await supabase
-          .from('cuotas')
-          .update({ comprobante_path: path })
-          .eq('id', subidaTarget.id);
-        if (dbErr) return alert('Error al guardar ruta del comprobante: ' + dbErr.message);
+        await supabase.from('cuotas').update({ comprobante_path: path }).eq('id', subidaTarget.id);
         for (const d of todasDeudas) {
           const c = (d.cuotas || []).find(x => x.id === subidaTarget.id);
           if (c) c.comprobante_path = path;
         }
         renderizar();
-      } else {
-        const { error: dbErr } = await supabase
-          .from('gastos_mes')
-          .update({ comprobante_path: path })
-          .eq('id', subidaTarget.id);
-        if (dbErr) return alert('Error al guardar ruta de la boleta: ' + dbErr.message);
+      } else if (subidaTarget.tipo === 'gasto') {
+        await supabase.from('gastos_mes').update({ comprobante_path: path }).eq('id', subidaTarget.id);
         const g = todosGastos.find(x => x.id === subidaTarget.id);
         if (g) g.comprobante_path = path;
         renderGastos();
+      } else {
+        await supabase.from('viajes_gastos').update({ comprobante_path: path }).eq('id', subidaTarget.id);
+        const g = viajeGastos.find(x => x.id === subidaTarget.id);
+        if (g) g.comprobante_path = path;
+        renderDetalleViaje();
       }
       subidaTarget = null;
     };
@@ -993,11 +1154,7 @@
     window.borrarComprobante = async (cuotaId, path) => {
       if (!confirm('¿Quitar el comprobante de esta cuota?')) return;
       await supabase.storage.from('comprobantes').remove([path]);
-      const { error } = await supabase
-        .from('cuotas')
-        .update({ comprobante_path: null })
-        .eq('id', cuotaId);
-      if (error) return alert('Error al quitar comprobante: ' + error.message);
+      await supabase.from('cuotas').update({ comprobante_path: null }).eq('id', cuotaId);
       for (const d of todasDeudas) {
         const c = (d.cuotas || []).find(x => x.id === cuotaId);
         if (c) c.comprobante_path = null;
@@ -1008,14 +1165,19 @@
     window.borrarBoletaGasto = async (gastoId, path) => {
       if (!confirm('¿Quitar la boleta o voucher de este gasto?')) return;
       await supabase.storage.from('comprobantes').remove([path]);
-      const { error } = await supabase
-        .from('gastos_mes')
-        .update({ comprobante_path: null })
-        .eq('id', gastoId);
-      if (error) return alert('Error al quitar boleta: ' + error.message);
+      await supabase.from('gastos_mes').update({ comprobante_path: null }).eq('id', gastoId);
       const g = todosGastos.find(x => x.id === gastoId);
       if (g) g.comprobante_path = null;
       renderGastos();
+    };
+
+    window.borrarBoletaViaje = async (vgastoId, path) => {
+      if (!confirm('¿Quitar la boleta de este gasto de viaje?')) return;
+      await supabase.storage.from('comprobantes').remove([path]);
+      await supabase.from('viajes_gastos').update({ comprobante_path: null }).eq('id', vgastoId);
+      const g = viajeGastos.find(x => x.id === vgastoId);
+      if (g) g.comprobante_path = null;
+      renderDetalleViaje();
     };
 
     window.setTipoFiltro = (tipo) => {
@@ -1039,21 +1201,29 @@
 
     window.switchNav = (view) => {
       vistaActual = view;
-      ['inicio', 'gastos', 'calendario', 'ajustes'].forEach(v => {
+      ['inicio', 'gastos', 'viajes', 'calendario', 'ajustes'].forEach(v => {
         document.getElementById('nav-' + v).classList.toggle('active', v === view);
         document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
       });
       const titles = {
         inicio: 'Mis Cuentas',
         gastos: 'Mis Gastos',
+        viajes: 'Viajes',
         calendario: 'Calendario',
         ajustes: 'Ajustes'
       };
       document.getElementById('header-title').textContent = titles[view];
       document.getElementById('fab-btn').classList.toggle('hidden', view === 'ajustes' || view === 'calendario');
-      document.getElementById('fab-text').textContent = view === 'gastos' ? 'Registrar Gasto' : 'Registrar Deuda / Cuota';
+      if (view === 'gastos') {
+        document.getElementById('fab-text').textContent = 'Registrar Gasto';
+        cargarGastos();
+      } else if (view === 'viajes') {
+        document.getElementById('fab-text').textContent = viajeActivo ? 'Agregar Gasto' : 'Nuevo Viaje';
+        cargarViajes();
+      } else {
+        document.getElementById('fab-text').textContent = 'Registrar Deuda / Cuota';
+      }
       if (view === 'calendario') renderCalendario();
-      if (view === 'gastos') cargarGastos();
     };
 
     // AUTH
@@ -1087,7 +1257,7 @@
       await syncAuth();
     };
 
-    // DEUDAS (CREAR, EDITAR, BORRAR)
+    // DEUDAS
     window.guardarDeuda = async () => {
       const { data: { user }, error: authErr } = await supabase.auth.getUser();
       if (authErr || !user) return alert('Sesión no válida.');
@@ -1097,9 +1267,7 @@
       const producto = document.getElementById('producto').value.trim();
       const montoTotal = Number(document.getElementById('monto').value);
       const numCuotas = Number(document.getElementById('cuotas').value);
-      if (!nombre || !producto || !montoTotal || !numCuotas) {
-        return alert('Completa todos los campos.');
-      }
+      if (!nombre || !producto || !montoTotal || !numCuotas) return alert('Completa todos los campos.');
 
       if (editDeudaId) {
         await supabase.from('personas').update({ nombre }).eq('id', editPersonaId);
@@ -1120,8 +1288,7 @@
           fecha_vencimiento: formatearFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth() + i + 1, 1)),
           pagada: false
         }));
-        const { error: eIns } = await supabase.from('cuotas').insert(filas);
-        if (eIns) return alert('Error al recalcular cuotas: ' + eIns.message);
+        await supabase.from('cuotas').insert(filas);
       } else {
         const { data: persona, error: e1 } = await supabase
           .from('personas')
@@ -1147,8 +1314,7 @@
           fecha_vencimiento: formatearFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth() + i + 1, 1)),
           pagada: false
         }));
-        const { error: e3 } = await supabase.from('cuotas').insert(filas);
-        if (e3) return alert('Error al crear cuotas: ' + e3.message);
+        await supabase.from('cuotas').insert(filas);
       }
 
       closeModal();
@@ -1345,16 +1511,9 @@
       if (!descripcion || !monto) return alert('Completa descripción y monto.');
 
       if (editGastoId) {
-        const { error } = await supabase
-          .from('gastos_mes')
-          .update({ descripcion, categoria, monto })
-          .eq('id', editGastoId);
-        if (error) return alert('Error al actualizar gasto: ' + error.message);
+        await supabase.from('gastos_mes').update({ descripcion, categoria, monto }).eq('id', editGastoId);
       } else {
-        const { error } = await supabase
-          .from('gastos_mes')
-          .insert({ user_id: user.id, mes, descripcion, categoria, monto });
-        if (error) return alert('Error al guardar gasto: ' + error.message);
+        await supabase.from('gastos_mes').insert({ user_id: user.id, mes, descripcion, categoria, monto });
       }
       closeGastoModal();
       await cargarGastos();
@@ -1367,18 +1526,13 @@
 
     window.borrarGasto = async (id, desc) => {
       if (!confirm(`¿Borrar gasto "${desc}"?`)) return;
-      const { error } = await supabase.from('gastos_mes').delete().eq('id', id);
-      if (error) return alert('Error al borrar: ' + error.message);
+      await supabase.from('gastos_mes').delete().eq('id', id);
       await cargarGastos();
     };
 
     window.cargarGastos = async () => {
       const mes = obtenerMesSeleccionado();
-      const { data: pres } = await supabase
-        .from('presupuestos_mes')
-        .select('sueldo')
-        .eq('mes', mes)
-        .maybeSingle();
+      const { data: pres } = await supabase.from('presupuestos_mes').select('sueldo').eq('mes', mes).maybeSingle();
       sueldoMes = Number(pres?.sueldo || 0);
       document.getElementById('sueldo-input').value = sueldoMes || '';
 
@@ -1401,9 +1555,7 @@
       dispEl.style.color = disponible < 0 ? 'var(--red)' : 'var(--green-dark)';
 
       const porCat = {};
-      for (const g of todosGastos) {
-        porCat[g.categoria] = (porCat[g.categoria] || 0) + Number(g.monto || 0);
-      }
+      for (const g of todosGastos) porCat[g.categoria] = (porCat[g.categoria] || 0) + Number(g.monto || 0);
       const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
       const dash = document.getElementById('gastos-dashboard');
       if (cats.length === 0) {
@@ -1447,6 +1599,218 @@
         </div>
       `).join('');
     }
+
+    // VIAJES
+    window.cargarViajes = async () => {
+      const { data, error } = await supabase
+        .from('viajes')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) return alert('Error al cargar viajes (verifica haber corrido el SQL de viajes): ' + error.message);
+      todosViajes = data || [];
+      if (viajeActivo) {
+        const actualizado = todosViajes.find(v => v.id === viajeActivo.id);
+        if (actualizado) {
+          viajeActivo = actualizado;
+          await cargarViajeGastos();
+        } else {
+          volverAListaViajes();
+        }
+      } else {
+        renderListaViajes();
+      }
+    };
+
+    function renderListaViajes() {
+      const cont = document.getElementById('lista-viajes');
+      if (todosViajes.length === 0) {
+        cont.innerHTML = '<div class="empty-card">Aún no has creado ningún viaje o salida.</div>';
+        return;
+      }
+      cont.innerHTML = todosViajes.map(v => `
+        <div class="person-card" onclick="abrirViaje('${v.id}')">
+          <div class="person-head">
+            <div class="initials">✈️</div>
+            <div class="person-info">
+              <div class="person-name">${v.nombre}</div>
+              <div class="person-sub">
+                ${Number(v.fondo || 0) > 0 ? `Fondo: ${clp(v.fondo)} · ` : ''}${v.participantes}
+              </div>
+            </div>
+            <div class="chevron">›</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.guardarViaje = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const nombre = document.getElementById('viaje-nombre').value.trim();
+      const fondo = Number(document.getElementById('viaje-fondo').value || 0);
+      const participantes = document.getElementById('viaje-participantes').value.trim() || 'Héctor, Polola';
+      if (!nombre) return alert('Ponle un nombre al viaje.');
+
+      if (editViajeId) {
+        await supabase.from('viajes').update({ nombre, fondo, participantes }).eq('id', editViajeId);
+      } else {
+        await supabase.from('viajes').insert({ user_id: user.id, nombre, fondo, participantes });
+      }
+      closeViajeModal();
+      await cargarViajes();
+    };
+
+    window.abrirViaje = async (id) => {
+      viajeActivo = todosViajes.find(v => v.id === id) || null;
+      if (!viajeActivo) return;
+      document.getElementById('viajes-lista-view').classList.add('hidden');
+      document.getElementById('viaje-detalle-view').classList.remove('hidden');
+      document.getElementById('fab-text').textContent = 'Agregar Gasto';
+      await cargarViajeGastos();
+    };
+
+    window.volverAListaViajes = () => {
+      viajeActivo = null;
+      document.getElementById('viaje-detalle-view').classList.add('hidden');
+      document.getElementById('viajes-lista-view').classList.remove('hidden');
+      document.getElementById('fab-text').textContent = 'Nuevo Viaje';
+      renderListaViajes();
+    };
+
+    window.editarViajeActual = () => {
+      if (viajeActivo) openViajeModal(viajeActivo);
+    };
+
+    window.borrarViajeActual = async () => {
+      if (!viajeActivo) return;
+      if (!confirm(`¿Seguro que deseas borrar "${viajeActivo.nombre}" y todos sus gastos?`)) return;
+      await supabase.from('viajes').delete().eq('id', viajeActivo.id);
+      volverAListaViajes();
+      await cargarViajes();
+    };
+
+    async function cargarViajeGastos() {
+      if (!viajeActivo) return;
+      const { data, error } = await supabase
+        .from('viajes_gastos')
+        .select('*')
+        .eq('viaje_id', viajeActivo.id)
+        .order('created_at', { ascending: false });
+      if (error) return alert('Error al cargar gastos del viaje: ' + error.message);
+      viajeGastos = data || [];
+      renderDetalleViaje();
+    }
+
+    function renderDetalleViaje() {
+      if (!viajeActivo) return;
+      document.getElementById('viaje-det-nombre').textContent = viajeActivo.nombre;
+
+      const totalViaje = viajeGastos.reduce((s, g) => s + Number(g.monto || 0), 0);
+      document.getElementById('viaje-det-total').textContent = `Total: ${clp(totalViaje)}`;
+
+      // Fondo común
+      const fondo = Number(viajeActivo.fondo || 0);
+      const gastadoFondo = viajeGastos.filter(g => g.pagado_por === 'Fondo común').reduce((s, g) => s + Number(g.monto || 0), 0);
+      const fondoBox = document.getElementById('viaje-fondo-box');
+      if (fondo > 0) {
+        fondoBox.classList.remove('hidden');
+        const restante = fondo - gastadoFondo;
+        const pct = Math.min(100, Math.round((gastadoFondo / fondo) * 100));
+        document.getElementById('viaje-fondo-lbl').textContent = `Fondo: ${clp(fondo)} (gastado ${clp(gastadoFondo)})`;
+        const restEl = document.getElementById('viaje-fondo-rest');
+        restEl.textContent = `Queda: ${clp(restante)}`;
+        restEl.style.color = restante < 0 ? 'var(--red)' : 'var(--green-dark)';
+        const bar = document.getElementById('viaje-fondo-bar');
+        bar.style.width = `${pct}%`;
+        bar.classList.toggle('red', restante < 0);
+        bar.classList.toggle('blue', restante >= 0);
+      } else {
+        fondoBox.classList.add('hidden');
+      }
+
+      // Desglose por participante (solo gastos de bolsillo)
+      const parts = (viajeActivo.participantes || 'Héctor, Polola').split(',').map(s => s.trim()).filter(Boolean);
+      const bolsillo = viajeGastos.filter(g => g.pagado_por !== 'Fondo común');
+      const totalBolsillo = bolsillo.reduce((s, g) => s + Number(g.monto || 0), 0);
+      const resEl = document.getElementById('viaje-resumen-participantes');
+      if (totalBolsillo > 0 && parts.length > 0) {
+        const cuotaJusta = Math.round(totalBolsillo / parts.length);
+        const pagado = {};
+        for (const p of parts) pagado[p] = 0;
+        for (const g of bolsillo) pagado[g.pagado_por] = (pagado[g.pagado_por] || 0) + Number(g.monto || 0);
+        resEl.innerHTML = parts.map(p => {
+          const diff = (pagado[p] || 0) - cuotaJusta;
+          const texto = diff > 0 ? `le deben ${clp(diff)}` : diff < 0 ? `debe ${clp(Math.abs(diff))}` : 'a mano';
+          return `<div><strong>${p}</strong> pagó ${clp(pagado[p] || 0)} (${texto})</div>`;
+        }).join('');
+      } else {
+        resEl.textContent = fondo > 0 ? 'Todos los gastos registrados han salido del fondo común.' : 'Agrega gastos para ver el resumen.';
+      }
+
+      // Lista de gastos del viaje
+      const lista = document.getElementById('lista-viaje-gastos');
+      if (viajeGastos.length === 0) {
+        lista.innerHTML = '<div class="summary-meta">Sin gastos registrados en este viaje.</div>';
+        return;
+      }
+      lista.innerHTML = viajeGastos.map(g => `
+        <div class="cuota-row" style="gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>${g.descripcion}</strong><br/>
+              <span style="color:var(--muted);font-size:12px;">${g.categoria} · Pagó: <strong>${g.pagado_por}</strong></span>
+            </div>
+            <strong>${clp(g.monto)}</strong>
+          </div>
+          <div class="debt-actions" style="margin:0;">
+            <button class="btn-sm btn-blue" onclick="editarViajeGasto('${g.id}')">✏️ Editar</button>
+            <button class="btn-sm btn-danger" onclick="borrarViajeGasto('${g.id}', '${(g.descripcion || '').replace(/'/g, "\\'")}')">🗑️ Borrar</button>
+            ${g.comprobante_path ? `
+              <button class="btn-sm btn-blue" onclick="verImagenPrivada('${g.comprobante_path}', 'Boleta de viaje')">🖼️ Ver boleta</button>
+              <button class="btn-sm btn-danger" onclick="borrarBoletaViaje('${g.id}', '${g.comprobante_path}')" title="Quitar boleta">✕</button>
+            ` : `
+              <button class="btn-sm btn-soft" onclick="iniciarSubidaBoletaViaje('${g.id}')">📎 Boleta / Voucher</button>
+            `}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.guardarViajeGasto = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || !viajeActivo) return;
+      const descripcion = document.getElementById('vgasto-desc').value.trim();
+      const categoria = document.getElementById('vgasto-cat').value;
+      const monto = Number(document.getElementById('vgasto-monto').value);
+      const pagado_por = document.getElementById('vgasto-pagado-por').value;
+      if (!descripcion || !monto) return alert('Completa descripción y monto.');
+
+      if (editViajeGastoId) {
+        await supabase.from('viajes_gastos').update({ descripcion, categoria, monto, pagado_por }).eq('id', editViajeGastoId);
+      } else {
+        await supabase.from('viajes_gastos').insert({
+          user_id: user.id,
+          viaje_id: viajeActivo.id,
+          descripcion,
+          categoria,
+          monto,
+          pagado_por
+        });
+      }
+      closeViajeGastoModal();
+      await cargarViajeGastos();
+    };
+
+    window.editarViajeGasto = (id) => {
+      const g = viajeGastos.find(x => x.id === id);
+      if (g) openViajeGastoModal(g);
+    };
+
+    window.borrarViajeGasto = async (id, desc) => {
+      if (!confirm(`¿Borrar gasto "${desc}"?`)) return;
+      await supabase.from('viajes_gastos').delete().eq('id', id);
+      await cargarViajeGastos();
+    };
 
     function renderCalendario() {
       const todasCuotas = [];
