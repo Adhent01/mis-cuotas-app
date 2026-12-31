@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -48,6 +51,39 @@
     }
 
     .hidden { display: none !important; }
+
+    /* UPDATE BANNER */
+    .update-banner {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      left: 16px;
+      right: 16px;
+      max-width: 448px;
+      margin: 0 auto;
+      background: #111827;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      z-index: 100;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .update-banner button {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
 
     /* AUTH */
     .auth-wrap {
@@ -210,9 +246,26 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .summary-top span.green { color: var(--green-dark); }
     .summary-top span.red { color: var(--red); }
+    .mes-picker {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .mes-select {
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+    }
     .progress-track {
       height: 8px;
       background: #e5e7eb;
@@ -317,6 +370,7 @@
     .debt-actions {
       display: flex;
       gap: 6px;
+      flex-wrap: wrap;
       margin-bottom: 8px;
     }
     .completed-toggle {
@@ -368,6 +422,7 @@
       gap: 6px;
       padding-left: 25px;
       align-items: center;
+      flex-wrap: wrap;
     }
     .badge {
       font-size: 11px;
@@ -533,8 +588,14 @@
 </head>
 <body>
 
-  <!-- INPUT OCULTO PARA SUBIR FOTO -->
-  <input id="file-comprobante" type="file" accept="image/*" class="hidden" onchange="procesarSubidaComprobante(this)" />
+  <!-- BANNER DE ACTUALIZACIÓN -->
+  <div id="update-banner" class="update-banner hidden">
+    <span>✨ Hay una nueva versión disponible</span>
+    <button onclick="aplicarActualizacion()">Actualizar</button>
+  </div>
+
+  <!-- INPUT OCULTO PARA SUBIR FOTO (CUOTAS O GASTOS) -->
+  <input id="file-comprobante" type="file" accept="image/*" class="hidden" onchange="procesarSubidaArchivo(this)" />
 
   <!-- LOGIN -->
   <div id="auth-box" class="auth-wrap">
@@ -592,7 +653,30 @@
       <div class="summary-card">
         <div class="summary-top">
           <span>Sueldo del mes</span>
-          <input id="mes-actual" type="month" class="field" style="width:auto;height:34px;margin:0;padding:0 10px;font-size:13px;" onchange="cargarGastos()" />
+          <div class="mes-picker">
+            <select id="mes-select" class="mes-select" onchange="cargarGastos()">
+              <option value="01">Enero</option>
+              <option value="02">Febrero</option>
+              <option value="03">Marzo</option>
+              <option value="04">Abril</option>
+              <option value="05">Mayo</option>
+              <option value="06">Junio</option>
+              <option value="07">Julio</option>
+              <option value="08">Agosto</option>
+              <option value="09">Septiembre</option>
+              <option value="10">Octubre</option>
+              <option value="11">Noviembre</option>
+              <option value="12">Diciembre</option>
+            </select>
+            <select id="anio-select" class="mes-select" onchange="cargarGastos()">
+              <option value="2025">2025</option>
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
+              <option value="2029">2029</option>
+              <option value="2030">2030</option>
+            </select>
+          </div>
         </div>
         <div class="btn-row" style="align-items:center;">
           <input id="sueldo-input" class="field" type="number" placeholder="Ej. 1000000" style="margin:0;" />
@@ -639,6 +723,9 @@
         <div class="summary-top">Mi Cuenta</div>
         <p id="user-email" style="font-size:14px;color:var(--muted);margin-bottom:14px;"></p>
         <button class="btn btn-danger" style="width:100%;" onclick="logout()">Cerrar sesión</button>
+        <button class="btn btn-soft" style="width:100%;margin-top:10px;" onclick="aplicarActualizacion()">
+          🔄 Actualizar versión de la app
+        </button>
       </div>
     </div>
 
@@ -710,11 +797,11 @@
     </div>
   </div>
 
-  <!-- MODAL VISOR DE COMPROBANTE -->
+  <!-- MODAL VISOR DE COMPROBANTE / BOLETA -->
   <div id="modal-img-backdrop" class="modal-backdrop center hidden" onclick="if(event.target===this) closeImgModal()">
     <div class="img-modal-box">
       <div class="modal-head" style="margin:0;">
-        <h2 style="font-size:16px;">Comprobante de pago</h2>
+        <h2 id="img-modal-titulo" style="font-size:16px;">Comprobante / Boleta</h2>
         <button class="close-btn" onclick="closeImgModal()">✕</button>
       </div>
       <img id="img-comprobante-preview" src="" alt="Comprobante" />
@@ -728,6 +815,19 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_jkgol7gFZKxTuVzmY7Er5Q_NvuHrOxS';
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    // CONTROL DE VERSIÓN Y AVISO DE ACTUALIZACIÓN
+    const APP_VERSION = '2.1'; // Sube este número (2.2, 2.3...) cada vez que hagas un cambio
+    window.aplicarActualizacion = () => {
+      localStorage.setItem('mis_cuentas_version', APP_VERSION);
+      window.location.replace(window.location.pathname + '?v=' + Date.now());
+    };
+    const versionGuardada = localStorage.getItem('mis_cuentas_version');
+    if (versionGuardada && versionGuardada !== APP_VERSION) {
+      document.getElementById('update-banner').classList.remove('hidden');
+    } else if (!versionGuardada) {
+      localStorage.setItem('mis_cuentas_version', APP_VERSION);
+    }
+
     let todasDeudas = [];
     let todosGastos = [];
     let sueldoMes = 0;
@@ -736,13 +836,20 @@
     let editDeudaId = null;
     let editPersonaId = null;
     let editGastoId = null;
-    let cuotaParaSubir = null;
+    let subidaTarget = null; // { tipo: 'cuota' | 'gasto', id: string }
     const personasAbiertas = new Set();
     const completadosAbiertos = new Set();
 
-    function mesHoy() {
+    function initMesSelect() {
       const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      document.getElementById('mes-select').value = String(d.getMonth() + 1).padStart(2, '0');
+      document.getElementById('anio-select').value = String(d.getFullYear());
+    }
+
+    function obtenerMesSeleccionado() {
+      const m = document.getElementById('mes-select').value;
+      const y = document.getElementById('anio-select').value;
+      return `${y}-${m}`;
     }
 
     function clp(n) {
@@ -815,52 +922,70 @@
       document.getElementById('img-comprobante-preview').src = '';
     };
 
-    // COMPROBANTES (SUPABASE STORAGE)
+    // COMPROBANTES Y BOLETAS (SUPABASE STORAGE)
     window.iniciarSubidaComprobante = (cuotaId) => {
-      cuotaParaSubir = cuotaId;
+      subidaTarget = { tipo: 'cuota', id: cuotaId };
       const input = document.getElementById('file-comprobante');
       input.value = '';
       input.click();
     };
 
-    window.procesarSubidaComprobante = async (input) => {
+    window.iniciarSubidaBoletaGasto = (gastoId) => {
+      subidaTarget = { tipo: 'gasto', id: gastoId };
+      const input = document.getElementById('file-comprobante');
+      input.value = '';
+      input.click();
+    };
+
+    window.procesarSubidaArchivo = async (input) => {
       const file = input.files?.[0];
-      if (!file || !cuotaParaSubir) return;
+      if (!file || !subidaTarget) return;
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return alert('Sesión no válida.');
 
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-      const path = `${user.id}/${cuotaParaSubir}-${Date.now()}.${ext}`;
+      const prefijo = subidaTarget.tipo === 'gasto' ? 'gasto' : 'cuota';
+      const path = `${user.id}/${prefijo}-${subidaTarget.id}-${Date.now()}.${ext}`;
 
       const { error: upErr } = await supabase.storage
         .from('comprobantes')
         .upload(path, file, { upsert: true });
 
-      if (upErr) return alert('Error al subir comprobante: ' + upErr.message);
+      if (upErr) return alert('Error al subir archivo: ' + upErr.message);
 
-      const { error: dbErr } = await supabase
-        .from('cuotas')
-        .update({ comprobante_path: path })
-        .eq('id', cuotaParaSubir);
-
-      if (dbErr) return alert('Error al guardar ruta del comprobante: ' + dbErr.message);
-
-      for (const d of todasDeudas) {
-        const c = (d.cuotas || []).find(x => x.id === cuotaParaSubir);
-        if (c) c.comprobante_path = path;
+      if (subidaTarget.tipo === 'cuota') {
+        const { error: dbErr } = await supabase
+          .from('cuotas')
+          .update({ comprobante_path: path })
+          .eq('id', subidaTarget.id);
+        if (dbErr) return alert('Error al guardar ruta del comprobante: ' + dbErr.message);
+        for (const d of todasDeudas) {
+          const c = (d.cuotas || []).find(x => x.id === subidaTarget.id);
+          if (c) c.comprobante_path = path;
+        }
+        renderizar();
+      } else {
+        const { error: dbErr } = await supabase
+          .from('gastos_mes')
+          .update({ comprobante_path: path })
+          .eq('id', subidaTarget.id);
+        if (dbErr) return alert('Error al guardar ruta de la boleta: ' + dbErr.message);
+        const g = todosGastos.find(x => x.id === subidaTarget.id);
+        if (g) g.comprobante_path = path;
+        renderGastos();
       }
-      cuotaParaSubir = null;
-      renderizar();
+      subidaTarget = null;
     };
 
-    window.verComprobante = async (path) => {
+    window.verImagenPrivada = async (path, titulo = 'Comprobante / Boleta') => {
       const { data, error } = await supabase.storage
         .from('comprobantes')
         .createSignedUrl(path, 120);
       if (error || !data?.signedUrl) {
-        return alert('No se pudo abrir el comprobante: ' + (error?.message || 'Error'));
+        return alert('No se pudo abrir la imagen: ' + (error?.message || 'Error'));
       }
+      document.getElementById('img-modal-titulo').textContent = titulo;
       document.getElementById('img-comprobante-preview').src = data.signedUrl;
       document.getElementById('modal-img-backdrop').classList.remove('hidden');
     };
@@ -878,6 +1003,19 @@
         if (c) c.comprobante_path = null;
       }
       renderizar();
+    };
+
+    window.borrarBoletaGasto = async (gastoId, path) => {
+      if (!confirm('¿Quitar la boleta o voucher de este gasto?')) return;
+      await supabase.storage.from('comprobantes').remove([path]);
+      const { error } = await supabase
+        .from('gastos_mes')
+        .update({ comprobante_path: null })
+        .eq('id', gastoId);
+      if (error) return alert('Error al quitar boleta: ' + error.message);
+      const g = todosGastos.find(x => x.id === gastoId);
+      if (g) g.comprobante_path = null;
+      renderGastos();
     };
 
     window.setTipoFiltro = (tipo) => {
@@ -1121,7 +1259,7 @@
                   </div>
                   <div class="cuota-comp-bar">
                     ${c.comprobante_path ? `
-                      <button class="btn-xs btn-blue" onclick="verComprobante('${c.comprobante_path}')">🖼️ Ver comprobante</button>
+                      <button class="btn-xs btn-blue" onclick="verImagenPrivada('${c.comprobante_path}', 'Comprobante de pago')">🖼️ Ver comprobante</button>
                       <button class="btn-xs btn-danger" onclick="borrarComprobante('${c.id}', '${c.comprobante_path}')" title="Quitar comprobante">✕</button>
                     ` : `
                       <button class="btn-xs btn-soft" onclick="iniciarSubidaComprobante('${c.id}')">📎 Subir comprobante</button>
@@ -1187,7 +1325,7 @@
     window.guardarSueldo = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const mes = document.getElementById('mes-actual').value || mesHoy();
+      const mes = obtenerMesSeleccionado();
       const sueldo = Number(document.getElementById('sueldo-input').value || 0);
       const { error } = await supabase
         .from('presupuestos_mes')
@@ -1200,7 +1338,7 @@
     window.guardarGasto = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const mes = document.getElementById('mes-actual').value || mesHoy();
+      const mes = obtenerMesSeleccionado();
       const descripcion = document.getElementById('gasto-desc').value.trim();
       const categoria = document.getElementById('gasto-cat').value;
       const monto = Number(document.getElementById('gasto-monto').value);
@@ -1235,10 +1373,7 @@
     };
 
     window.cargarGastos = async () => {
-      const mesInput = document.getElementById('mes-actual');
-      if (!mesInput.value) mesInput.value = mesHoy();
-      const mes = mesInput.value;
-
+      const mes = obtenerMesSeleccionado();
       const { data: pres } = await supabase
         .from('presupuestos_mes')
         .select('sueldo')
@@ -1302,6 +1437,12 @@
           <div class="debt-actions" style="margin:0;">
             <button class="btn-sm btn-blue" onclick="editarGasto('${g.id}')">✏️ Editar</button>
             <button class="btn-sm btn-danger" onclick="borrarGasto('${g.id}', '${(g.descripcion || '').replace(/'/g, "\\'")}')">🗑️ Borrar</button>
+            ${g.comprobante_path ? `
+              <button class="btn-sm btn-blue" onclick="verImagenPrivada('${g.comprobante_path}', 'Boleta / Voucher')">🖼️ Ver boleta</button>
+              <button class="btn-sm btn-danger" onclick="borrarBoletaGasto('${g.id}', '${g.comprobante_path}')" title="Quitar boleta">✕</button>
+            ` : `
+              <button class="btn-sm btn-soft" onclick="iniciarSubidaBoletaGasto('${g.id}')">📎 Boleta / Voucher</button>
+            `}
           </div>
         </div>
       `).join('');
@@ -1344,6 +1485,7 @@
     }
 
     async function syncAuth() {
+      initMesSelect();
       const { data: { user } } = await supabase.auth.getUser();
       document.getElementById('auth-box').classList.toggle('hidden', !!user);
       document.getElementById('app-box').classList.toggle('hidden', !user);
