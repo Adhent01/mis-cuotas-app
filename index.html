@@ -18,6 +18,8 @@
       --green-bg: #dcfce7;
       --red: #dc2626;
       --red-bg: #fee2e2;
+      --blue: #2563eb;
+      --blue-bg: #dbeafe;
       --amber-bg: #fef3c7;
       --amber: #b45309;
       --radius: 16px;
@@ -32,17 +34,16 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-   body {
-     background: var(--bg);
-     color: var(--text);
-     min-height: 100vh;
-     /* Espacio para que el contenido no quede debajo de la barra inferior ni del gesto de iPhone */
-     padding-bottom: calc(110px + env(safe-area-inset-bottom));
-   }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: calc(110px + env(safe-area-inset-bottom));
+    }
+
     .app {
       max-width: 480px;
       margin: 0 auto;
-      /* Espacio superior para el reloj / Dynamic Island de iPhone */
       padding: calc(16px + env(safe-area-inset-top)) 16px 24px;
     }
 
@@ -98,8 +99,18 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .btn-sm {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
     .btn-primary { background: #111827; color: #fff; }
     .btn-green { background: var(--green); color: #fff; }
+    .btn-blue { background: var(--blue-bg); color: var(--blue); }
     .btn-soft { background: #e5e7eb; color: var(--text); }
     .btn-danger { background: var(--red-bg); color: var(--red); }
     #auth-msg { font-size: 13px; color: var(--red); margin-top: 10px; text-align: center; }
@@ -180,6 +191,10 @@
       font-size: 16px;
       font-weight: 700;
       margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
     .summary-top span.green { color: var(--green-dark); }
     .summary-top span.red { color: var(--red); }
@@ -270,23 +285,31 @@
       background: #fafbfc;
     }
     .debt-block {
-      margin-bottom: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e5e7eb;
     }
-    .debt-block:last-child { margin-bottom: 0; }
+    .debt-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
     .debt-title {
       font-size: 14px;
       font-weight: 700;
       margin-bottom: 6px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 8px;
+    }
+    .debt-actions {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
     }
     .cuota-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 0;
+      padding: 7px 0;
       font-size: 13px;
       border-bottom: 1px solid #f1f5f9;
     }
@@ -317,11 +340,35 @@
       box-shadow: var(--shadow);
     }
 
+    /* GASTOS DASHBOARD */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-value { font-size: 18px; font-weight: 800; }
+    .cat-row { margin-bottom: 10px; }
+    .cat-row:last-child { margin-bottom: 0; }
+    .cat-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
     /* FLOATING ACTION BUTTON */
     .fab {
       position: fixed;
       right: 18px;
-      /* Sube el botón flotante sobre la barra inferior en iPhone */
       bottom: calc(88px + env(safe-area-inset-bottom));
       background: #fff;
       color: #111827;
@@ -361,7 +408,6 @@
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      /* Margen inferior real para la barra blanca de inicio de iPhone */
       padding: 10px 6px calc(12px + env(safe-area-inset-bottom));
       z-index: 30;
     }
@@ -417,11 +463,11 @@
 </head>
 <body>
 
-  <!-- PANTALLA LOGIN -->
+  <!-- LOGIN -->
   <div id="auth-box" class="auth-wrap">
     <div class="auth-card">
       <h1>Mis Cuentas</h1>
-      <p class="sub">Control de deudas y cuotas mensuales en la nube.</p>
+      <p class="sub">Control de deudas, cuotas y gastos del mes en la nube.</p>
       <input id="email" class="field" type="email" placeholder="tu@correo.com" />
       <input id="password" class="field" type="password" placeholder="Contraseña (mín. 6 caracteres)" />
       <div class="btn-row">
@@ -435,12 +481,12 @@
   <!-- APP PRINCIPAL -->
   <div id="app-box" class="app hidden">
     <div class="header">
-      <h1>Mis Cuentas</h1>
+      <h1 id="header-title">Mis Cuentas</h1>
       <button class="avatar-btn" onclick="switchNav('ajustes')" title="Ajustes">👤</button>
     </div>
 
-    <!-- VISTA DEUDAS / INICIO -->
-    <div id="view-deudas">
+    <!-- VISTA INICIO (DEUDAS Y CUOTAS) -->
+    <div id="view-inicio">
       <div class="tabs">
         <button id="tab-me-deben" class="tab-btn active" onclick="setTipoFiltro('me_deben')">
           <span class="tab-title green">ME DEBEN</span>
@@ -468,6 +514,44 @@
       <div id="lista"></div>
     </div>
 
+    <!-- VISTA GASTOS DEL MES (DASHBOARD) -->
+    <div id="view-gastos" class="hidden">
+      <div class="summary-card">
+        <div class="summary-top">
+          <span>Sueldo del mes</span>
+          <input id="mes-actual" type="month" class="field" style="width:auto;height:34px;margin:0;padding:0 10px;font-size:13px;" onchange="cargarGastos()" />
+        </div>
+        <div class="btn-row" style="align-items:center;">
+          <input id="sueldo-input" class="field" type="number" placeholder="Ej. 1000000" style="margin:0;" />
+          <button class="btn btn-green" style="flex:0 0 100px;" onclick="guardarSueldo()">Guardar</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Total Gastado</div>
+          <div id="gasto-total-lbl" class="stat-value" style="color:var(--red);">$0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Disponible</div>
+          <div id="gasto-disp-lbl" class="stat-value" style="color:var(--green-dark);">$0</div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-top">En qué estás gastando</div>
+        <div id="gastos-dashboard"><span class="summary-meta">Agrega un gasto para ver el resumen por categoría.</span></div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-top">
+          <span>Detalle de gastos</span>
+          <button class="btn-sm btn-blue" onclick="openGastoModal()">+ Nuevo gasto</button>
+        </div>
+        <div id="lista-gastos"></div>
+      </div>
+    </div>
+
     <!-- VISTA CALENDARIO -->
     <div id="view-calendario" class="hidden">
       <div class="summary-card">
@@ -486,20 +570,20 @@
     </div>
 
     <!-- BOTÓN FLOTANTE -->
-    <button id="fab-btn" class="fab" onclick="openModal()">
+    <button id="fab-btn" class="fab" onclick="fabAction()">
       <span class="fab-plus">+</span>
-      <span>Registrar Deuda / Cuota</span>
+      <span id="fab-text">Registrar Deuda / Cuota</span>
     </button>
 
     <!-- BARRA INFERIOR -->
     <div class="bottom-nav">
-      <button id="nav-inicio" class="nav-item" onclick="switchNav('inicio')">
+      <button id="nav-inicio" class="nav-item active" onclick="switchNav('inicio')">
         <span class="nav-icon">🏠</span>
         <span>Inicio</span>
       </button>
-      <button id="nav-deudas" class="nav-item active" onclick="switchNav('deudas')">
+      <button id="nav-gastos" class="nav-item" onclick="switchNav('gastos')">
         <span class="nav-icon">💳</span>
-        <span>Deudas</span>
+        <span>Gastos</span>
       </button>
       <button id="nav-calendario" class="nav-item" onclick="switchNav('calendario')">
         <span class="nav-icon">📅</span>
@@ -512,11 +596,11 @@
     </div>
   </div>
 
-  <!-- MODAL NUEVA DEUDA -->
+  <!-- MODAL CREAR/EDITAR DEUDA -->
   <div id="modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
     <div class="modal-sheet">
       <div class="modal-head">
-        <h2>Registrar Deuda / Cuota</h2>
+        <h2 id="modal-deuda-titulo">Registrar Deuda / Cuota</h2>
         <button class="close-btn" onclick="closeModal()">✕</button>
       </div>
       <input id="persona" class="field" placeholder="Nombre de la persona (ej. Juan Pérez)" />
@@ -527,7 +611,29 @@
       <input id="producto" class="field" placeholder="Producto (ej. Celular Samsung A54)" />
       <input id="monto" class="field" type="number" placeholder="Monto total (ej. 100000)" />
       <input id="cuotas" class="field" type="number" value="3" min="1" max="36" placeholder="N° de cuotas mensuales" />
-      <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="crearDeuda()">Guardar en la nube</button>
+      <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="guardarDeuda()">Guardar en la nube</button>
+    </div>
+  </div>
+
+  <!-- MODAL CREAR/EDITAR GASTO -->
+  <div id="modal-gasto-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeGastoModal()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modal-gasto-titulo">Nuevo gasto</h2>
+        <button class="close-btn" onclick="closeGastoModal()">✕</button>
+      </div>
+      <input id="gasto-desc" class="field" placeholder="Descripción (ej. Supermercado Lider)" />
+      <select id="gasto-cat" class="field">
+        <option value="Supermercado">Supermercado</option>
+        <option value="Cuentas / Hogar">Cuentas / Hogar</option>
+        <option value="Transporte">Transporte</option>
+        <option value="Comida fuera">Comida fuera</option>
+        <option value="Salud">Salud</option>
+        <option value="Ocio / Compras">Ocio / Compras</option>
+        <option value="Otros">Otros</option>
+      </select>
+      <input id="gasto-monto" class="field" type="number" placeholder="Monto (ej. 45000)" />
+      <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="guardarGasto()">Guardar gasto</button>
     </div>
   </div>
 
@@ -539,35 +645,83 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let todasDeudas = [];
+    let todosGastos = [];
+    let sueldoMes = 0;
     let tipoFiltro = 'me_deben';
+    let vistaActual = 'inicio';
+    let editDeudaId = null;
+    let editPersonaId = null;
+    let editGastoId = null;
     const personasAbiertas = new Set();
+
+    function mesHoy() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
 
     function clp(n) {
       return '$' + Number(n || 0).toLocaleString('es-CL');
     }
 
     function iniciales(nombre) {
-      return (nombre || '?')
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(p => p[0]?.toUpperCase() || '')
-        .join('') || '?';
+      return (nombre || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?';
     }
 
     function formatearFechaLocal(fecha) {
-      const y = fecha.getFullYear();
-      const m = String(fecha.getMonth() + 1).padStart(2, '0');
-      const d = String(fecha.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
     }
 
-    window.openModal = () => {
-      document.getElementById('tipo').value = tipoFiltro;
+    window.fabAction = () => {
+      if (vistaActual === 'gastos') openGastoModal();
+      else openModal();
+    };
+
+    window.openModal = (deuda = null) => {
+      if (deuda) {
+        editDeudaId = deuda.id;
+        editPersonaId = deuda.persona_id;
+        document.getElementById('modal-deuda-titulo').textContent = 'Editar Deuda / Cuota';
+        document.getElementById('persona').value = deuda.personas?.nombre || '';
+        document.getElementById('tipo').value = deuda.tipo;
+        document.getElementById('producto').value = deuda.producto;
+        document.getElementById('monto').value = deuda.monto_total;
+        document.getElementById('cuotas').value = deuda.num_cuotas;
+      } else {
+        editDeudaId = null;
+        editPersonaId = null;
+        document.getElementById('modal-deuda-titulo').textContent = 'Registrar Deuda / Cuota';
+        document.getElementById('persona').value = '';
+        document.getElementById('tipo').value = tipoFiltro;
+        document.getElementById('producto').value = '';
+        document.getElementById('monto').value = '';
+        document.getElementById('cuotas').value = '3';
+      }
       document.getElementById('modal-backdrop').classList.remove('hidden');
     };
+
     window.closeModal = () => {
       document.getElementById('modal-backdrop').classList.add('hidden');
+    };
+
+    window.openGastoModal = (gasto = null) => {
+      if (gasto) {
+        editGastoId = gasto.id;
+        document.getElementById('modal-gasto-titulo').textContent = 'Editar gasto';
+        document.getElementById('gasto-desc').value = gasto.descripcion;
+        document.getElementById('gasto-cat').value = gasto.categoria;
+        document.getElementById('gasto-monto').value = gasto.monto;
+      } else {
+        editGastoId = null;
+        document.getElementById('modal-gasto-titulo').textContent = 'Nuevo gasto';
+        document.getElementById('gasto-desc').value = '';
+        document.getElementById('gasto-cat').value = 'Supermercado';
+        document.getElementById('gasto-monto').value = '';
+      }
+      document.getElementById('modal-gasto-backdrop').classList.remove('hidden');
+    };
+
+    window.closeGastoModal = () => {
+      document.getElementById('modal-gasto-backdrop').classList.add('hidden');
     };
 
     window.setTipoFiltro = (tipo) => {
@@ -584,17 +738,25 @@
     };
 
     window.switchNav = (view) => {
-      ['inicio', 'deudas', 'calendario', 'ajustes'].forEach(v => {
+      vistaActual = view;
+      ['inicio', 'gastos', 'calendario', 'ajustes'].forEach(v => {
         document.getElementById('nav-' + v).classList.toggle('active', v === view);
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
       });
-      const showMain = view === 'inicio' || view === 'deudas';
-      document.getElementById('view-deudas').classList.toggle('hidden', !showMain);
-      document.getElementById('view-calendario').classList.toggle('hidden', view !== 'calendario');
-      document.getElementById('view-ajustes').classList.toggle('hidden', view !== 'ajustes');
-      document.getElementById('fab-btn').classList.toggle('hidden', view === 'ajustes');
+      const titles = {
+        inicio: 'Mis Cuentas',
+        gastos: 'Mis Gastos',
+        calendario: 'Calendario',
+        ajustes: 'Ajustes'
+      };
+      document.getElementById('header-title').textContent = titles[view];
+      document.getElementById('fab-btn').classList.toggle('hidden', view === 'ajustes' || view === 'calendario');
+      document.getElementById('fab-text').textContent = view === 'gastos' ? 'Registrar Gasto' : 'Registrar Deuda / Cuota';
       if (view === 'calendario') renderCalendario();
+      if (view === 'gastos') cargarGastos();
     };
 
+    // AUTH
     window.login = async () => {
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
@@ -625,9 +787,10 @@
       await syncAuth();
     };
 
-    window.crearDeuda = async () => {
+    // DEUDAS (CREAR, EDITAR, BORRAR)
+    window.guardarDeuda = async () => {
       const { data: { user }, error: authErr } = await supabase.auth.getUser();
-      if (authErr || !user) return alert('Sesión no válida. Vuelve a iniciar sesión.');
+      if (authErr || !user) return alert('Sesión no válida.');
 
       const nombre = document.getElementById('persona').value.trim();
       const tipo = document.getElementById('tipo').value;
@@ -635,59 +798,86 @@
       const montoTotal = Number(document.getElementById('monto').value);
       const numCuotas = Number(document.getElementById('cuotas').value);
       if (!nombre || !producto || !montoTotal || !numCuotas) {
-        return alert('Completa todos los campos antes de guardar.');
+        return alert('Completa todos los campos.');
       }
 
-      const { data: persona, error: e1 } = await supabase
-        .from('personas')
-        .insert({ user_id: user.id, nombre })
-        .select()
-        .single();
-      if (e1) return alert('Error al crear persona: ' + e1.message);
+      if (editDeudaId) {
+        await supabase.from('personas').update({ nombre }).eq('id', editPersonaId);
+        const { error: eUpd } = await supabase
+          .from('deudas')
+          .update({ tipo, producto, monto_total: montoTotal, num_cuotas: numCuotas })
+          .eq('id', editDeudaId);
+        if (eUpd) return alert('Error al actualizar: ' + eUpd.message);
 
-      const { data: deuda, error: e2 } = await supabase
-        .from('deudas')
-        .insert({ user_id: user.id, persona_id: persona.id, tipo, producto, monto_total: montoTotal, num_cuotas: numCuotas })
-        .select()
-        .single();
-      if (e2) return alert('Error al crear deuda: ' + e2.message);
+        // Recalcular cuotas
+        await supabase.from('cuotas').delete().eq('deuda_id', editDeudaId);
+        const montoCuota = Math.round(montoTotal / numCuotas);
+        const hoy = new Date();
+        const filas = Array.from({ length: numCuotas }, (_, i) => ({
+          user_id: user.id,
+          deuda_id: editDeudaId,
+          numero: i + 1,
+          monto: montoCuota,
+          fecha_vencimiento: formatearFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth() + i + 1, 1)),
+          pagada: false
+        }));
+        const { error: eIns } = await supabase.from('cuotas').insert(filas);
+        if (eIns) return alert('Error al recalcular cuotas: ' + eIns.message);
+      } else {
+        const { data: persona, error: e1 } = await supabase
+          .from('personas')
+          .insert({ user_id: user.id, nombre })
+          .select()
+          .single();
+        if (e1) return alert('Error al crear persona: ' + e1.message);
 
-      const montoCuota = Math.round(montoTotal / numCuotas);
-      const hoy = new Date();
-      const filas = Array.from({ length: numCuotas }, (_, i) => {
-        const fecha = new Date(hoy.getFullYear(), hoy.getMonth() + i + 1, 1);
-        return {
+        const { data: deuda, error: e2 } = await supabase
+          .from('deudas')
+          .insert({ user_id: user.id, persona_id: persona.id, tipo, producto, monto_total: montoTotal, num_cuotas: numCuotas })
+          .select()
+          .single();
+        if (e2) return alert('Error al crear deuda: ' + e2.message);
+
+        const montoCuota = Math.round(montoTotal / numCuotas);
+        const hoy = new Date();
+        const filas = Array.from({ length: numCuotas }, (_, i) => ({
           user_id: user.id,
           deuda_id: deuda.id,
           numero: i + 1,
           monto: montoCuota,
-          fecha_vencimiento: formatearFechaLocal(fecha),
+          fecha_vencimiento: formatearFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth() + i + 1, 1)),
           pagada: false
-        };
-      });
-      const { error: e3 } = await supabase.from('cuotas').insert(filas);
-      if (e3) return alert('Error al crear cuotas: ' + e3.message);
+        }));
+        const { error: e3 } = await supabase.from('cuotas').insert(filas);
+        if (e3) return alert('Error al crear cuotas: ' + e3.message);
+      }
 
-      document.getElementById('persona').value = '';
-      document.getElementById('producto').value = '';
-      document.getElementById('monto').value = '';
-      document.getElementById('cuotas').value = '3';
       closeModal();
       personasAbiertas.add(nombre);
       tipoFiltro = tipo;
       await cargarDatos();
     };
 
+    window.editarDeuda = (id) => {
+      const d = todasDeudas.find(x => x.id === id);
+      if (d) openModal(d);
+    };
+
+    window.borrarDeuda = async (id, producto) => {
+      if (!confirm(`¿Seguro que deseas eliminar "${producto}" y todas sus cuotas?`)) return;
+      await supabase.from('cuotas').delete().eq('deuda_id', id);
+      const { error } = await supabase.from('deudas').delete().eq('id', id);
+      if (error) return alert('Error al borrar: ' + error.message);
+      await cargarDatos();
+    };
+
     async function cargarDatos() {
       const { data: deudas, error } = await supabase
         .from('deudas')
-        .select('id, tipo, producto, monto_total, num_cuotas, personas(nombre), cuotas(id, numero, monto, fecha_vencimiento, pagada)')
+        .select('id, persona_id, tipo, producto, monto_total, num_cuotas, personas(nombre), cuotas(id, numero, monto, fecha_vencimiento, pagada)')
         .order('created_at', { ascending: false });
 
-      if (error) {
-        return alert('Error al cargar deudas: ' + error.message);
-      }
-
+      if (error) return alert('Error al cargar deudas: ' + error.message);
       todasDeudas = deudas || [];
       renderizar();
     }
@@ -695,7 +885,6 @@
     window.renderizar = () => {
       let totMeDeben = 0;
       let totDeboYo = 0;
-
       for (const d of todasDeudas) {
         const pendiente = (d.cuotas || []).filter(c => !c.pagada).reduce((s, c) => s + Number(c.monto || 0), 0);
         if (d.tipo === 'me_deben') totMeDeben += pendiente;
@@ -713,7 +902,6 @@
 
       const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
       const grupos = {};
-
       for (const d of filtradas) {
         const nombre = d.personas?.nombre || 'Sin nombre';
         if (q && !nombre.toLowerCase().includes(q) && !(d.producto || '').toLowerCase().includes(q)) continue;
@@ -765,6 +953,10 @@
                         <span>${d.producto}</span>
                         <span>${clp(rest)} restante</span>
                       </div>
+                      <div class="debt-actions">
+                        <button class="btn-sm btn-blue" onclick="editarDeuda('${d.id}')">✏️ Editar</button>
+                        <button class="btn-sm btn-danger" onclick="borrarDeuda('${d.id}', '${(d.producto || '').replace(/'/g, "\\'")}')">🗑️ Borrar</button>
+                      </div>
                       ${cuotasOrd.map(c => `
                         <div class="cuota-row">
                           <label class="cuota-left">
@@ -783,6 +975,146 @@
         `;
       }).join('');
     };
+
+    window.toggleCuota = async (id, pagada, checkbox) => {
+      const { error } = await supabase
+        .from('cuotas')
+        .update({ pagada, pagada_en: pagada ? new Date().toISOString() : null })
+        .eq('id', id);
+      if (error) {
+        checkbox.checked = !pagada;
+        return alert('Error: ' + error.message);
+      }
+      for (const d of todasDeudas) {
+        const encontrada = (d.cuotas || []).find(c => c.id === id);
+        if (encontrada) encontrada.pagada = pagada;
+      }
+      renderizar();
+    };
+
+    // GASTOS DEL MES
+    window.guardarSueldo = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const mes = document.getElementById('mes-actual').value || mesHoy();
+      const sueldo = Number(document.getElementById('sueldo-input').value || 0);
+      const { error } = await supabase
+        .from('presupuestos_mes')
+        .upsert({ user_id: user.id, mes, sueldo }, { onConflict: 'user_id,mes' });
+      if (error) return alert('Error al guardar sueldo: ' + error.message);
+      sueldoMes = sueldo;
+      renderGastos();
+    };
+
+    window.guardarGasto = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const mes = document.getElementById('mes-actual').value || mesHoy();
+      const descripcion = document.getElementById('gasto-desc').value.trim();
+      const categoria = document.getElementById('gasto-cat').value;
+      const monto = Number(document.getElementById('gasto-monto').value);
+      if (!descripcion || !monto) return alert('Completa descripción y monto.');
+
+      if (editGastoId) {
+        const { error } = await supabase
+          .from('gastos_mes')
+          .update({ descripcion, categoria, monto })
+          .eq('id', editGastoId);
+        if (error) return alert('Error al actualizar gasto: ' + error.message);
+      } else {
+        const { error } = await supabase
+          .from('gastos_mes')
+          .insert({ user_id: user.id, mes, descripcion, categoria, monto });
+        if (error) return alert('Error al guardar gasto: ' + error.message);
+      }
+      closeGastoModal();
+      await cargarGastos();
+    };
+
+    window.editarGasto = (id) => {
+      const g = todosGastos.find(x => x.id === id);
+      if (g) openGastoModal(g);
+    };
+
+    window.borrarGasto = async (id, desc) => {
+      if (!confirm(`¿Borrar gasto "${desc}"?`)) return;
+      const { error } = await supabase.from('gastos_mes').delete().eq('id', id);
+      if (error) return alert('Error al borrar: ' + error.message);
+      await cargarGastos();
+    };
+
+    window.cargarGastos = async () => {
+      const mesInput = document.getElementById('mes-actual');
+      if (!mesInput.value) mesInput.value = mesHoy();
+      const mes = mesInput.value;
+
+      const { data: pres } = await supabase
+        .from('presupuestos_mes')
+        .select('sueldo')
+        .eq('mes', mes)
+        .maybeSingle();
+      sueldoMes = Number(pres?.sueldo || 0);
+      document.getElementById('sueldo-input').value = sueldoMes || '';
+
+      const { data: gastos, error } = await supabase
+        .from('gastos_mes')
+        .select('*')
+        .eq('mes', mes)
+        .order('created_at', { ascending: false });
+      if (error) return alert('Error al cargar gastos (verifica haber corrido el SQL de tablas de gastos): ' + error.message);
+      todosGastos = gastos || [];
+      renderGastos();
+    };
+
+    function renderGastos() {
+      const totalGastado = todosGastos.reduce((s, g) => s + Number(g.monto || 0), 0);
+      const disponible = sueldoMes - totalGastado;
+      document.getElementById('gasto-total-lbl').textContent = clp(totalGastado);
+      const dispEl = document.getElementById('gasto-disp-lbl');
+      dispEl.textContent = clp(disponible);
+      dispEl.style.color = disponible < 0 ? 'var(--red)' : 'var(--green-dark)';
+
+      const porCat = {};
+      for (const g of todosGastos) {
+        porCat[g.categoria] = (porCat[g.categoria] || 0) + Number(g.monto || 0);
+      }
+      const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+      const dash = document.getElementById('gastos-dashboard');
+      if (cats.length === 0) {
+        dash.innerHTML = '<span class="summary-meta">Agrega un gasto para ver el resumen por categoría.</span>';
+      } else {
+        dash.innerHTML = cats.map(([cat, sum]) => {
+          const pct = totalGastado > 0 ? Math.round((sum / totalGastado) * 100) : 0;
+          return `
+            <div class="cat-row">
+              <div class="cat-head"><span>${cat}</span><span>${clp(sum)} (${pct}%)</span></div>
+              <div class="progress-track"><div class="progress-fill red" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const lista = document.getElementById('lista-gastos');
+      if (todosGastos.length === 0) {
+        lista.innerHTML = '<div class="summary-meta">No has registrado gastos en este mes.</div>';
+        return;
+      }
+      lista.innerHTML = todosGastos.map(g => `
+        <div class="cuota-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>${g.descripcion}</strong><br/>
+              <span style="color:var(--muted);font-size:12px;">${g.categoria}</span>
+            </div>
+            <strong>${clp(g.monto)}</strong>
+          </div>
+          <div class="debt-actions" style="margin:0;">
+            <button class="btn-sm btn-blue" onclick="editarGasto('${g.id}')">✏️ Editar</button>
+            <button class="btn-sm btn-danger" onclick="borrarGasto('${g.id}', '${(g.descripcion || '').replace(/'/g, "\\'")}')">🗑️ Borrar</button>
+          </div>
+        </div>
+      `).join('');
+    }
 
     function renderCalendario() {
       const todasCuotas = [];
@@ -817,23 +1149,6 @@
         </div>
       `).join('');
     }
-
-    window.toggleCuota = async (id, pagada, checkbox) => {
-      const { error } = await supabase
-        .from('cuotas')
-        .update({ pagada, pagada_en: pagada ? new Date().toISOString() : null })
-        .eq('id', id);
-      if (error) {
-        checkbox.checked = !pagada;
-        alert('No se pudo actualizar la cuota: ' + error.message);
-        return;
-      }
-      for (const d of todasDeudas) {
-        const encontrada = (d.cuotas || []).find(c => c.id === id);
-        if (encontrada) encontrada.pagada = pagada;
-      }
-      renderizar();
-    };
 
     async function syncAuth() {
       const { data: { user } } = await supabase.auth.getUser();
