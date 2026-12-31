@@ -32,17 +32,18 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding-bottom: 100px;
-    }
-
+   body {
+     background: var(--bg);
+     color: var(--text);
+     min-height: 100vh;
+     /* Espacio para que el contenido no quede debajo de la barra inferior ni del gesto de iPhone */
+     padding-bottom: calc(110px + env(safe-area-inset-bottom));
+   }
     .app {
       max-width: 480px;
       margin: 0 auto;
-      padding: 16px 16px 24px;
+      /* Espacio superior para el reloj / Dynamic Island de iPhone */
+      padding: calc(16px + env(safe-area-inset-top)) 16px 24px;
     }
 
     .hidden { display: none !important; }
@@ -320,7 +321,8 @@
     .fab {
       position: fixed;
       right: 18px;
-      bottom: 84px;
+      /* Sube el botón flotante sobre la barra inferior en iPhone */
+      bottom: calc(88px + env(safe-area-inset-bottom));
       background: #fff;
       color: #111827;
       border: 1px solid var(--border);
@@ -359,7 +361,8 @@
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      padding: 8px 6px calc(10px + env(safe-area-inset-bottom));
+      /* Margen inferior real para la barra blanca de inicio de iPhone */
+      padding: 10px 6px calc(12px + env(safe-area-inset-bottom));
       z-index: 30;
     }
     .nav-item {
