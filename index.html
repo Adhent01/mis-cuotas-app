@@ -107,6 +107,21 @@
       font-weight: 600;
       border: none;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-xs {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
     }
     .btn-primary { background: #111827; color: #fff; }
     .btn-green { background: var(--green); color: #fff; }
@@ -328,14 +343,19 @@
     }
     .cuota-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 0;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 0;
       font-size: 13px;
       border-bottom: 1px solid #f1f5f9;
     }
     .cuota-row:last-child { border-bottom: none; }
+    .cuota-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .cuota-left {
       display: flex;
       align-items: center;
@@ -343,6 +363,12 @@
       cursor: pointer;
     }
     .cuota-left input { width: 17px; height: 17px; accent-color: var(--green); }
+    .cuota-comp-bar {
+      display: flex;
+      gap: 6px;
+      padding-left: 25px;
+      align-items: center;
+    }
     .badge {
       font-size: 11px;
       font-weight: 700;
@@ -458,12 +484,34 @@
       justify-content: center;
       z-index: 50;
     }
+    .modal-backdrop.center {
+      align-items: center;
+      padding: 16px;
+    }
     .modal-sheet {
       width: 100%;
       max-width: 480px;
       background: #fff;
       border-radius: 22px 22px 0 0;
       padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    }
+    .img-modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 14px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .img-modal-box img {
+      width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #f3f4f6;
     }
     .modal-head {
       display: flex;
@@ -484,6 +532,9 @@
   </style>
 </head>
 <body>
+
+  <!-- INPUT OCULTO PARA SUBIR FOTO -->
+  <input id="file-comprobante" type="file" accept="image/*" class="hidden" onchange="procesarSubidaComprobante(this)" />
 
   <!-- LOGIN -->
   <div id="auth-box" class="auth-wrap">
@@ -659,6 +710,17 @@
     </div>
   </div>
 
+  <!-- MODAL VISOR DE COMPROBANTE -->
+  <div id="modal-img-backdrop" class="modal-backdrop center hidden" onclick="if(event.target===this) closeImgModal()">
+    <div class="img-modal-box">
+      <div class="modal-head" style="margin:0;">
+        <h2 style="font-size:16px;">Comprobante de pago</h2>
+        <button class="close-btn" onclick="closeImgModal()">✕</button>
+      </div>
+      <img id="img-comprobante-preview" src="" alt="Comprobante" />
+    </div>
+  </div>
+
   <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -674,6 +736,7 @@
     let editDeudaId = null;
     let editPersonaId = null;
     let editGastoId = null;
+    let cuotaParaSubir = null;
     const personasAbiertas = new Set();
     const completadosAbiertos = new Set();
 
@@ -745,6 +808,76 @@
 
     window.closeGastoModal = () => {
       document.getElementById('modal-gasto-backdrop').classList.add('hidden');
+    };
+
+    window.closeImgModal = () => {
+      document.getElementById('modal-img-backdrop').classList.add('hidden');
+      document.getElementById('img-comprobante-preview').src = '';
+    };
+
+    // COMPROBANTES (SUPABASE STORAGE)
+    window.iniciarSubidaComprobante = (cuotaId) => {
+      cuotaParaSubir = cuotaId;
+      const input = document.getElementById('file-comprobante');
+      input.value = '';
+      input.click();
+    };
+
+    window.procesarSubidaComprobante = async (input) => {
+      const file = input.files?.[0];
+      if (!file || !cuotaParaSubir) return;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return alert('Sesión no válida.');
+
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      const path = `${user.id}/${cuotaParaSubir}-${Date.now()}.${ext}`;
+
+      const { error: upErr } = await supabase.storage
+        .from('comprobantes')
+        .upload(path, file, { upsert: true });
+
+      if (upErr) return alert('Error al subir comprobante: ' + upErr.message);
+
+      const { error: dbErr } = await supabase
+        .from('cuotas')
+        .update({ comprobante_path: path })
+        .eq('id', cuotaParaSubir);
+
+      if (dbErr) return alert('Error al guardar ruta del comprobante: ' + dbErr.message);
+
+      for (const d of todasDeudas) {
+        const c = (d.cuotas || []).find(x => x.id === cuotaParaSubir);
+        if (c) c.comprobante_path = path;
+      }
+      cuotaParaSubir = null;
+      renderizar();
+    };
+
+    window.verComprobante = async (path) => {
+      const { data, error } = await supabase.storage
+        .from('comprobantes')
+        .createSignedUrl(path, 120);
+      if (error || !data?.signedUrl) {
+        return alert('No se pudo abrir el comprobante: ' + (error?.message || 'Error'));
+      }
+      document.getElementById('img-comprobante-preview').src = data.signedUrl;
+      document.getElementById('modal-img-backdrop').classList.remove('hidden');
+    };
+
+    window.borrarComprobante = async (cuotaId, path) => {
+      if (!confirm('¿Quitar el comprobante de esta cuota?')) return;
+      await supabase.storage.from('comprobantes').remove([path]);
+      const { error } = await supabase
+        .from('cuotas')
+        .update({ comprobante_path: null })
+        .eq('id', cuotaId);
+      if (error) return alert('Error al quitar comprobante: ' + error.message);
+      for (const d of todasDeudas) {
+        const c = (d.cuotas || []).find(x => x.id === cuotaId);
+        if (c) c.comprobante_path = null;
+      }
+      renderizar();
     };
 
     window.setTipoFiltro = (tipo) => {
@@ -902,7 +1035,7 @@
     async function cargarDatos() {
       const { data: deudas, error } = await supabase
         .from('deudas')
-        .select('id, persona_id, tipo, producto, monto_total, num_cuotas, personas(nombre), cuotas(id, numero, monto, fecha_vencimiento, pagada)')
+        .select('id, persona_id, tipo, producto, monto_total, num_cuotas, personas(nombre), cuotas(id, numero, monto, fecha_vencimiento, pagada, comprobante_path)')
         .order('created_at', { ascending: false });
 
       if (error) return alert('Error al cargar deudas: ' + error.message);
@@ -979,11 +1112,21 @@
               </div>
               ${cuotasOrd.map(c => `
                 <div class="cuota-row">
-                  <label class="cuota-left">
-                    <input type="checkbox" ${c.pagada ? 'checked' : ''} onchange="toggleCuota('${c.id}', this.checked, this)" />
-                    <span>Cuota ${c.numero}/${d.num_cuotas} (${c.fecha_vencimiento}): <strong>${clp(c.monto)}</strong></span>
-                  </label>
-                  <span class="badge ${c.pagada ? 'badge-paid' : 'badge-pending'}">${c.pagada ? 'Pagada' : 'Pendiente'}</span>
+                  <div class="cuota-main">
+                    <label class="cuota-left">
+                      <input type="checkbox" ${c.pagada ? 'checked' : ''} onchange="toggleCuota('${c.id}', this.checked, this)" />
+                      <span>Cuota ${c.numero}/${d.num_cuotas} (${c.fecha_vencimiento}): <strong>${clp(c.monto)}</strong></span>
+                    </label>
+                    <span class="badge ${c.pagada ? 'badge-paid' : 'badge-pending'}">${c.pagada ? 'Pagada' : 'Pendiente'}</span>
+                  </div>
+                  <div class="cuota-comp-bar">
+                    ${c.comprobante_path ? `
+                      <button class="btn-xs btn-blue" onclick="verComprobante('${c.comprobante_path}')">🖼️ Ver comprobante</button>
+                      <button class="btn-xs btn-danger" onclick="borrarComprobante('${c.id}', '${c.comprobante_path}')" title="Quitar comprobante">✕</button>
+                    ` : `
+                      <button class="btn-xs btn-soft" onclick="iniciarSubidaComprobante('${c.id}')">📎 Subir comprobante</button>
+                    `}
+                  </div>
                 </div>
               `).join('')}
             </div>
@@ -1148,7 +1291,7 @@
         return;
       }
       lista.innerHTML = todosGastos.map(g => `
-        <div class="cuota-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div class="cuota-row" style="gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div>
               <strong>${g.descripcion}</strong><br/>
@@ -1189,11 +1332,13 @@
       }
       cont.innerHTML = todasCuotas.map(c => `
         <div class="cuota-row">
-          <div>
-            <strong>${c.persona}</strong> · ${c.producto}<br/>
-            <span style="color:var(--muted);font-size:12px;">Cuota ${c.numero}/${c.total} · Vence ${c.fecha}</span>
+          <div class="cuota-main">
+            <div>
+              <strong>${c.persona}</strong> · ${c.producto}<br/>
+              <span style="color:var(--muted);font-size:12px;">Cuota ${c.numero}/${c.total} · Vence ${c.fecha}</span>
+            </div>
+            <span class="badge ${c.tipo === 'me_deben' ? 'badge-paid' : 'badge-pending'}">${clp(c.monto)}</span>
           </div>
-          <span class="badge ${c.tipo === 'me_deben' ? 'badge-paid' : 'badge-pending'}">${clp(c.monto)}</span>
         </div>
       `).join('');
     }
