@@ -304,6 +304,28 @@
       gap: 6px;
       margin-bottom: 8px;
     }
+    .completed-toggle {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .completed-box {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+    }
     .cuota-row {
       display: flex;
       align-items: center;
@@ -653,6 +675,7 @@
     let editPersonaId = null;
     let editGastoId = null;
     const personasAbiertas = new Set();
+    const completadosAbiertos = new Set();
 
     function mesHoy() {
       const d = new Date();
@@ -737,6 +760,12 @@
       renderizar();
     };
 
+    window.toggleCompletados = (nombre) => {
+      if (completadosAbiertos.has(nombre)) completadosAbiertos.delete(nombre);
+      else completadosAbiertos.add(nombre);
+      renderizar();
+    };
+
     window.switchNav = (view) => {
       vistaActual = view;
       ['inicio', 'gastos', 'calendario', 'ajustes'].forEach(v => {
@@ -809,7 +838,6 @@
           .eq('id', editDeudaId);
         if (eUpd) return alert('Error al actualizar: ' + eUpd.message);
 
-        // Recalcular cuotas
         await supabase.from('cuotas').delete().eq('deuda_id', editDeudaId);
         const montoCuota = Math.round(montoTotal / numCuotas);
         const hoy = new Date();
@@ -928,9 +956,39 @@
 
       cont.innerHTML = nombres.map(nombre => {
         const items = grupos[nombre];
-        const pendPersona = items.reduce((s, d) => s + (d.cuotas || []).filter(c => !c.pagada).reduce((a, c) => a + Number(c.monto || 0), 0), 0);
-        const cuotasPendPersona = items.reduce((s, d) => s + (d.cuotas || []).filter(c => !c.pagada).length, 0);
+        const pendientesItems = items.filter(d => (d.cuotas || []).some(c => !c.pagada));
+        const completadosItems = items.filter(d => (d.cuotas || []).length > 0 && (d.cuotas || []).every(c => c.pagada));
+
+        const pendPersona = pendientesItems.reduce((s, d) => s + (d.cuotas || []).filter(c => !c.pagada).reduce((a, c) => a + Number(c.monto || 0), 0), 0);
+        const cuotasPendPersona = pendientesItems.reduce((s, d) => s + (d.cuotas || []).filter(c => !c.pagada).length, 0);
         const abierto = personasAbiertas.has(nombre);
+        const verComp = completadosAbiertos.has(nombre);
+
+        const renderProducto = (d) => {
+          const rest = (d.cuotas || []).filter(c => !c.pagada).reduce((a, c) => a + Number(c.monto || 0), 0);
+          const cuotasOrd = (d.cuotas || []).sort((a, b) => a.numero - b.numero);
+          return `
+            <div class="debt-block">
+              <div class="debt-title">
+                <span>${d.producto}</span>
+                <span>${clp(rest)} restante</span>
+              </div>
+              <div class="debt-actions">
+                <button class="btn-sm btn-blue" onclick="editarDeuda('${d.id}')">✏️ Editar</button>
+                <button class="btn-sm btn-danger" onclick="borrarDeuda('${d.id}', '${(d.producto || '').replace(/'/g, "\\'")}')">🗑️ Borrar</button>
+              </div>
+              ${cuotasOrd.map(c => `
+                <div class="cuota-row">
+                  <label class="cuota-left">
+                    <input type="checkbox" ${c.pagada ? 'checked' : ''} onchange="toggleCuota('${c.id}', this.checked, this)" />
+                    <span>Cuota ${c.numero}/${d.num_cuotas} (${c.fecha_vencimiento}): <strong>${clp(c.monto)}</strong></span>
+                  </label>
+                  <span class="badge ${c.pagada ? 'badge-paid' : 'badge-pending'}">${c.pagada ? 'Pagada' : 'Pendiente'}</span>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        };
 
         return `
           <div class="person-card">
@@ -938,37 +996,27 @@
               <div class="initials">${iniciales(nombre)}</div>
               <div class="person-info">
                 <div class="person-name">${nombre}</div>
-                <div class="person-sub ${colorClass}">${clp(pendPersona)} pendiente · ${items.length} prod. · ${cuotasPendPersona} cuotas</div>
+                <div class="person-sub ${pendPersona > 0 ? colorClass : 'green'}">
+                  ${pendPersona > 0
+                    ? `${clp(pendPersona)} pendiente · ${pendientesItems.length} prod. · ${cuotasPendPersona} cuotas`
+                    : `Al día · ${completadosItems.length} completado(s)`}
+                </div>
               </div>
               <div class="chevron">${abierto ? '⌃' : '⌄'}</div>
             </div>
             ${abierto ? `
               <div class="person-body">
-                ${items.map(d => {
-                  const rest = (d.cuotas || []).filter(c => !c.pagada).reduce((a, c) => a + Number(c.monto || 0), 0);
-                  const cuotasOrd = (d.cuotas || []).sort((a, b) => a.numero - b.numero);
-                  return `
-                    <div class="debt-block">
-                      <div class="debt-title">
-                        <span>${d.producto}</span>
-                        <span>${clp(rest)} restante</span>
-                      </div>
-                      <div class="debt-actions">
-                        <button class="btn-sm btn-blue" onclick="editarDeuda('${d.id}')">✏️ Editar</button>
-                        <button class="btn-sm btn-danger" onclick="borrarDeuda('${d.id}', '${(d.producto || '').replace(/'/g, "\\'")}')">🗑️ Borrar</button>
-                      </div>
-                      ${cuotasOrd.map(c => `
-                        <div class="cuota-row">
-                          <label class="cuota-left">
-                            <input type="checkbox" ${c.pagada ? 'checked' : ''} onchange="toggleCuota('${c.id}', this.checked, this)" />
-                            <span>Cuota ${c.numero}/${d.num_cuotas} (${c.fecha_vencimiento}): <strong>${clp(c.monto)}</strong></span>
-                          </label>
-                          <span class="badge ${c.pagada ? 'badge-paid' : 'badge-pending'}">${c.pagada ? 'Pagada' : 'Pendiente'}</span>
-                        </div>
-                      `).join('')}
-                    </div>
-                  `;
-                }).join('')}
+                ${pendientesItems.length > 0
+                  ? pendientesItems.map(renderProducto).join('')
+                  : '<div class="summary-meta" style="padding:6px 0;">¡Sin deudas pendientes! 🎉</div>'}
+
+                ${completadosItems.length > 0 ? `
+                  <button class="completed-toggle" onclick="toggleCompletados('${nombre.replace(/'/g, "\\'")}')">
+                    <span>✅ Completados (${completadosItems.length})</span>
+                    <span>${verComp ? 'Ocultar ⌃' : 'Ver ⌄'}</span>
+                  </button>
+                  ${verComp ? `<div class="completed-box">${completadosItems.map(renderProducto).join('')}</div>` : ''}
+                ` : ''}
               </div>
             ` : ''}
           </div>
@@ -1061,7 +1109,7 @@
         .select('*')
         .eq('mes', mes)
         .order('created_at', { ascending: false });
-      if (error) return alert('Error al cargar gastos (verifica haber corrido el SQL de tablas de gastos): ' + error.message);
+      if (error) return alert('Error al cargar gastos: ' + error.message);
       todosGastos = gastos || [];
       renderGastos();
     };
