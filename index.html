@@ -874,7 +874,7 @@
       <label class="field-label">Fondo común inicial (opcional, pon 0 si no hay)</label>
       <input id="viaje-fondo" class="field" type="number" placeholder="Ej. 500000" value="0" />
       <label class="field-label">Participantes (separados por coma)</label>
-      <input id="viaje-participantes" class="field" placeholder="Ej. Héctor, Polola" value="Héctor, Polola" />
+      <input id="viaje-participantes" class="field" placeholder="Ej. Persona 1, Persona 2" value="Persona 1, Persona 2" />
       <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="guardarViaje()">Guardar viaje</button>
     </div>
   </div>
@@ -1039,13 +1039,13 @@
         document.getElementById('modal-viaje-titulo').textContent = 'Editar viaje';
         document.getElementById('viaje-nombre').value = viaje.nombre;
         document.getElementById('viaje-fondo').value = viaje.fondo || 0;
-        document.getElementById('viaje-participantes').value = viaje.participantes || 'Héctor, Polola';
+        document.getElementById('viaje-participantes').value = viaje.participantes || 'Persona 1, Persona 2';
       } else {
         editViajeId = null;
         document.getElementById('modal-viaje-titulo').textContent = 'Nuevo viaje';
         document.getElementById('viaje-nombre').value = '';
         document.getElementById('viaje-fondo').value = '0';
-        document.getElementById('viaje-participantes').value = 'Héctor, Polola';
+        document.getElementById('viaje-participantes').value = 'Persona 1, Persona 2';
       }
       document.getElementById('modal-viaje-backdrop').classList.remove('hidden');
     };
@@ -1054,7 +1054,7 @@
 
     window.openViajeGastoModal = (g = null) => {
       if (!viajeActivo) return;
-      const parts = (viajeActivo.participantes || 'Héctor, Polola').split(',').map(s => s.trim()).filter(Boolean);
+      const parts = (viajeActivo.participantes || 'Persona 1, Persona 2').split(',').map(s => s.trim()).filter(Boolean);
       const sel = document.getElementById('vgasto-pagado-por');
       const opciones = [];
       if (Number(viajeActivo.fondo || 0) > 0) opciones.push('Fondo común');
@@ -1648,7 +1648,7 @@
       if (!user) return;
       const nombre = document.getElementById('viaje-nombre').value.trim();
       const fondo = Number(document.getElementById('viaje-fondo').value || 0);
-      const participantes = document.getElementById('viaje-participantes').value.trim() || 'Héctor, Polola';
+      const participantes = document.getElementById('viaje-participantes').value.trim() || 'Persona 1, Persona 2';
       if (!nombre) return alert('Ponle un nombre al viaje.');
 
       if (editViajeId) {
@@ -1729,7 +1729,7 @@
       }
 
       // Desglose por participante (solo gastos de bolsillo)
-      const parts = (viajeActivo.participantes || 'Héctor, Polola').split(',').map(s => s.trim()).filter(Boolean);
+      const parts = (viajeActivo.participantes || 'Persona 1, Persona 2').split(',').map(s => s.trim()).filter(Boolean);
       const bolsillo = viajeGastos.filter(g => g.pagado_por !== 'Fondo común');
       const totalBolsillo = bolsillo.reduce((s, g) => s + Number(g.monto || 0), 0);
       const resEl = document.getElementById('viaje-resumen-participantes');
