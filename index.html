@@ -893,6 +893,10 @@
       <input id="producto" class="field" placeholder="Producto (ej. Celular Samsung A54)" />
       <input id="monto" class="field" type="number" placeholder="Monto total (ej. 100000)" />
       <input id="cuotas" class="field" type="number" value="3" min="1" max="36" placeholder="N° de cuotas mensuales" />
+            <label class="field-label" for="fMesInicio">Mes y año de la primera cuota</label>
+      <input id="fMesInicio" class="field" type="month" />
+      <label class="field-label" for="fCuotasPagadas">Cuotas ya pagadas (opcional)</label>
+      <input id="fCuotasPagadas" class="field" type="number" min="0" value="0" placeholder="Ej. 0" />
       <input id="persona-email" class="field" type="email" placeholder="Correo del deudor (opcional)" />
       <label class="field-label" style="display:flex;align-items:center;gap:8px;margin:4px 0 10px;cursor:pointer;">
         <input id="persona-notificar" type="checkbox" style="width:17px;height:17px;accent-color:var(--green);" />
@@ -1510,14 +1514,19 @@
         if (e2) return alert('Error al crear deuda: ' + e2.message);
 
         const montoCuota = Math.round(montoTotal / numCuotas);
-        const hoy = new Date();
+        const mesInicioStr = document.getElementById('fMesInicio')?.value;
+        const [anioBase, mesBase] = mesInicioStr
+          ? mesInicioStr.split('-').map(Number)
+          : [new Date().getFullYear(), new Date().getMonth() + 1];
+        const cuotasYaPagadas = Math.max(0, Number(document.getElementById('fCuotasPagadas')?.value || 0));
+
         const filas = Array.from({ length: numCuotas }, (_, i) => ({
           user_id: user.id,
           deuda_id: deuda.id,
           numero: i + 1,
           monto: montoCuota,
-          fecha_vencimiento: formatearFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth() + i + 1, 1)),
-          pagada: false
+          fecha_vencimiento: formatearFechaLocal(new Date(anioBase, (mesBase - 1) + i, 1)),
+          pagada: (i + 1) <= cuotasYaPagadas
         }));
         await supabase.from('cuotas').insert(filas);
       }
