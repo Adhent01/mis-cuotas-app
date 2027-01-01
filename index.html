@@ -988,7 +988,7 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // CONTROL DE VERSIÓN Y AVISO DE ACTUALIZACIÓN
-    const APP_VERSION = '2.5';
+    const APP_VERSION = '2.6';
     window.aplicarActualizacion = () => {
       localStorage.setItem('mis_cuentas_version', APP_VERSION);
       window.location.replace(window.location.pathname + '?v=' + Date.now());
@@ -1454,6 +1454,12 @@
         const deudaOriginal = todasDeudas.find(x => x.id === editDeudaId);
         const cambioMonto = !deudaOriginal || Number(deudaOriginal.monto_total) !== montoTotal;
         const cambioCuotas = !deudaOriginal || Number(deudaOriginal.num_cuotas) !== numCuotas;
+        const mesInicioStr = document.getElementById('fMesInicio')?.value;
+        const [anioBase, mesBase] = mesInicioStr
+          ? mesInicioStr.split('-').map(Number)
+          : [new Date().getFullYear(), new Date().getMonth() + 1];
+        const primeraOriginal = [...(deudaOriginal?.cuotas || [])].sort((a, b) => a.numero - b.numero)[0];
+        const cambioMesInicio = !primeraOriginal || (primeraOriginal.fecha_vencimiento || '').slice(0, 7) !== mesInicioStr;
 
         await supabase.from('personas').update({
           nombre,
@@ -1468,15 +1474,19 @@
         if (eUpd) return alert('Error al actualizar: ' + eUpd.message);
 
         // Solo tocar cuotas si cambió el monto total o la cantidad de cuotas
-        if (cambioMonto || cambioCuotas) {
+        if (cambioMonto || cambioCuotas || cambioMesInicio) {
           const cuotasExistentes = [...(deudaOriginal?.cuotas || [])].sort((a, b) => a.numero - b.numero);
           const montoCuota = Math.round(montoTotal / numCuotas);
 
           // Actualizar monto de las cuotas existentes que se conservan (sin tocar pagada ni comprobante_path)
           const aConservar = cuotasExistentes.filter(c => c.numero <= numCuotas);
-          if (cambioMonto) {
+          if (cambioMonto || cambioMesInicio) {
             for (const c of aConservar) {
-              await supabase.from('cuotas').update({ monto: montoCuota }).eq('id', c.id);
+              const nuevaFecha = formatearFechaLocal(new Date(anioBase, (mesBase - 1) + (c.numero - 1), 1));
+              await supabase
+                .from('cuotas')
+                .update({ monto: montoCuota, fecha_vencimiento: nuevaFecha })
+                .eq('id', c.id);
             }
           }
 
