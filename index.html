@@ -37,17 +37,23 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
+      margin: 0;
+      padding: 0;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      padding-bottom: calc(110px + env(safe-area-inset-bottom));
+      min-height: 100dvh;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
     }
 
     .app {
       max-width: 480px;
       margin: 0 auto;
-      padding: calc(16px + env(safe-area-inset-top)) 16px 24px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px 12px;
     }
 
     .hidden { display: none !important; }
