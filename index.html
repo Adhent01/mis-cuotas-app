@@ -788,6 +788,31 @@
           🔄 Actualizar versión de la app
         </button>
       </div>
+
+      <div class="summary-card">
+        <div class="summary-top">Recordatorio mensual por correo</div>
+        <label class="field-label" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;">
+          <input id="rec-activo" type="checkbox" checked style="width:18px;height:18px;accent-color:var(--green);" />
+          <span style="color:var(--text);font-size:14px;">Recibir informe mensual de deudas</span>
+        </label>
+        <label class="field-label">Día del mes en que quieres recibirlo</label>
+        <div class="btn-row" style="align-items:center;">
+          <select id="rec-dia" class="field" style="margin:0;">
+            <option value="1" selected>Día 1 (predeterminado)</option>
+            <option value="2">Día 2</option><option value="3">Día 3</option><option value="4">Día 4</option>
+            <option value="5">Día 5</option><option value="6">Día 6</option><option value="7">Día 7</option>
+            <option value="8">Día 8</option><option value="9">Día 9</option><option value="10">Día 10</option>
+            <option value="11">Día 11</option><option value="12">Día 12</option><option value="13">Día 13</option>
+            <option value="14">Día 14</option><option value="15">Día 15</option><option value="16">Día 16</option>
+            <option value="17">Día 17</option><option value="18">Día 18</option><option value="19">Día 19</option>
+            <option value="20">Día 20</option><option value="21">Día 21</option><option value="22">Día 22</option>
+            <option value="23">Día 23</option><option value="24">Día 24</option><option value="25">Día 25</option>
+            <option value="26">Día 26</option><option value="27">Día 27</option><option value="28">Día 28</option>
+          </select>
+          <button class="btn btn-green" style="flex:0 0 100px;" onclick="guardarPreferencias()">Guardar</button>
+        </div>
+        <p id="rec-msg" class="summary-meta" style="margin-top:8px;"></p>
+      </div>
     </div>
 
     <!-- BOTÓN FLOTANTE -->
@@ -836,6 +861,11 @@
       <input id="producto" class="field" placeholder="Producto (ej. Celular Samsung A54)" />
       <input id="monto" class="field" type="number" placeholder="Monto total (ej. 100000)" />
       <input id="cuotas" class="field" type="number" value="3" min="1" max="36" placeholder="N° de cuotas mensuales" />
+      <input id="persona-email" class="field" type="email" placeholder="Correo del deudor (opcional)" />
+      <label class="field-label" style="display:flex;align-items:center;gap:8px;margin:4px 0 10px;cursor:pointer;">
+        <input id="persona-notificar" type="checkbox" style="width:17px;height:17px;accent-color:var(--green);" />
+        <span style="color:var(--text);font-size:13px;">Enviar recordatorio mensual al deudor</span>
+      </label>
       <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="guardarDeuda()">Guardar en la nube</button>
     </div>
   </div>
@@ -922,7 +952,7 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // CONTROL DE VERSIÓN Y AVISO DE ACTUALIZACIÓN
-    const APP_VERSION = '2.2';
+    const APP_VERSION = '2.3';
     window.aplicarActualizacion = () => {
       localStorage.setItem('mis_cuentas_version', APP_VERSION);
       window.location.replace(window.location.pathname + '?v=' + Date.now());
@@ -993,6 +1023,8 @@
         document.getElementById('producto').value = deuda.producto;
         document.getElementById('monto').value = deuda.monto_total;
         document.getElementById('cuotas').value = deuda.num_cuotas;
+        document.getElementById('persona-email').value = deuda.personas?.email || '';
+        document.getElementById('persona-notificar').checked = Boolean(deuda.personas?.notificar_deudor);
       } else {
         editDeudaId = null;
         editPersonaId = null;
@@ -1002,6 +1034,8 @@
         document.getElementById('producto').value = '';
         document.getElementById('monto').value = '';
         document.getElementById('cuotas').value = '3';
+        document.getElementById('persona-email').value = '';
+        document.getElementById('persona-notificar').checked = false;
       }
       document.getElementById('modal-backdrop').classList.remove('hidden');
     };
@@ -1226,6 +1260,47 @@
       if (view === 'calendario') renderCalendario();
     };
 
+    // PREFERENCIAS DE RECORDATORIO MENSUAL
+    window.cargarPreferencias = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from('preferencias_usuario')
+        .select('dia_recordatorio, recordatorio_activo')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (data) {
+        document.getElementById('rec-dia').value = String(data.dia_recordatorio);
+        document.getElementById('rec-activo').checked = data.recordatorio_activo;
+      } else {
+        document.getElementById('rec-dia').value = '1';
+        document.getElementById('rec-activo').checked = true;
+      }
+    };
+
+    window.guardarPreferencias = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const dia_recordatorio = Number(document.getElementById('rec-dia').value);
+      const recordatorio_activo = document.getElementById('rec-activo').checked;
+      const msg = document.getElementById('rec-msg');
+      const { error } = await supabase
+        .from('preferencias_usuario')
+        .upsert({
+          user_id: user.id,
+          email: user.email,
+          dia_recordatorio,
+          recordatorio_activo,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+      msg.style.color = error ? 'var(--red)' : 'var(--green-dark)';
+      msg.textContent = error
+        ? 'Error: ' + error.message
+        : (recordatorio_activo
+            ? `Guardado: te llegará el día ${dia_recordatorio} de cada mes.`
+            : 'Guardado: recordatorios desactivados.');
+    };
+
     // AUTH
     window.login = async () => {
       const email = document.getElementById('email').value.trim();
@@ -1267,10 +1342,16 @@
       const producto = document.getElementById('producto').value.trim();
       const montoTotal = Number(document.getElementById('monto').value);
       const numCuotas = Number(document.getElementById('cuotas').value);
+      const emailDeudor = document.getElementById('persona-email').value.trim() || null;
+      const notificarDeudor = document.getElementById('persona-notificar').checked;
       if (!nombre || !producto || !montoTotal || !numCuotas) return alert('Completa todos los campos.');
 
       if (editDeudaId) {
-        await supabase.from('personas').update({ nombre }).eq('id', editPersonaId);
+        await supabase.from('personas').update({
+          nombre,
+          email: emailDeudor,
+          notificar_deudor: notificarDeudor
+        }).eq('id', editPersonaId);
         const { error: eUpd } = await supabase
           .from('deudas')
           .update({ tipo, producto, monto_total: montoTotal, num_cuotas: numCuotas })
@@ -1292,7 +1373,12 @@
       } else {
         const { data: persona, error: e1 } = await supabase
           .from('personas')
-          .insert({ user_id: user.id, nombre })
+          .insert({
+            user_id: user.id,
+            nombre,
+            email: emailDeudor,
+            notificar_deudor: notificarDeudor
+          })
           .select()
           .single();
         if (e1) return alert('Error al crear persona: ' + e1.message);
@@ -1339,7 +1425,7 @@
     async function cargarDatos() {
       const { data: deudas, error } = await supabase
         .from('deudas')
-        .select('id, persona_id, tipo, producto, monto_total, num_cuotas, personas(nombre), cuotas(id, numero, monto, fecha_vencimiento, pagada, comprobante_path)')
+        .select('id, persona_id, tipo, producto, monto_total, num_cuotas, personas(nombre, email, notificar_deudor), cuotas(id, numero, monto, fecha_vencimiento, pagada, comprobante_path)')
         .order('created_at', { ascending: false });
 
       if (error) return alert('Error al cargar deudas: ' + error.message);
@@ -1856,6 +1942,7 @@
       if (user) {
         document.getElementById('user-email').textContent = user.email;
         await cargarDatos();
+        await cargarPreferencias();
       }
     }
 
