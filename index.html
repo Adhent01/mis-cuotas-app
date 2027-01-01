@@ -726,14 +726,18 @@
         </div>
       </div>
 
-      <div class="stats-grid">
+      <div class="stats-grid" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="stat-box">
+          <div class="stat-label">Ingresos extra</div>
+          <div id="gasto-ingreso-lbl" class="stat-value" style="color:var(--green-dark);font-size:15px;">$0</div>
+        </div>
         <div class="stat-box">
           <div class="stat-label">Total Gastado</div>
-          <div id="gasto-total-lbl" class="stat-value" style="color:var(--red);">$0</div>
+          <div id="gasto-total-lbl" class="stat-value" style="color:var(--red);font-size:15px;">$0</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Disponible</div>
-          <div id="gasto-disp-lbl" class="stat-value" style="color:var(--green-dark);">$0</div>
+          <div id="gasto-disp-lbl" class="stat-value" style="color:var(--green-dark);font-size:15px;">$0</div>
         </div>
       </div>
 
@@ -744,8 +748,8 @@
 
       <div class="summary-card">
         <div class="summary-top">
-          <span>Detalle de gastos</span>
-          <button class="btn-sm btn-blue" onclick="openGastoModal()">+ Nuevo gasto</button>
+          <span>Movimientos del mes</span>
+          <button class="btn-sm btn-blue" onclick="openGastoModal()">+ Nuevo movimiento</button>
         </div>
         <div id="lista-gastos"></div>
       </div>
@@ -893,7 +897,7 @@
       <input id="producto" class="field" placeholder="Producto (ej. Celular Samsung A54)" />
       <input id="monto" class="field" type="number" placeholder="Monto total (ej. 100000)" />
       <input id="cuotas" class="field" type="number" value="3" min="1" max="36" placeholder="N° de cuotas mensuales" />
-            <label class="field-label" for="fMesInicio">Mes y año de la primera cuota</label>
+      <label class="field-label" for="fMesInicio">Mes y año de la primera cuota</label>
       <input id="fMesInicio" class="field" type="month" />
       <label class="field-label" for="fCuotasPagadas">Cuotas ya pagadas (opcional)</label>
       <input id="fCuotasPagadas" class="field" type="number" min="0" value="0" placeholder="Ej. 0" />
@@ -906,25 +910,21 @@
     </div>
   </div>
 
-  <!-- MODAL CREAR/EDITAR GASTO -->
+  <!-- MODAL CREAR/EDITAR GASTO / INGRESO -->
   <div id="modal-gasto-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeGastoModal()">
     <div class="modal-sheet">
       <div class="modal-head">
-        <h2 id="modal-gasto-titulo">Nuevo gasto</h2>
+        <h2 id="modal-gasto-titulo">Nuevo movimiento</h2>
         <button class="close-btn" onclick="closeGastoModal()">✕</button>
       </div>
-      <input id="gasto-desc" class="field" placeholder="Descripción (ej. Supermercado Lider)" />
-      <select id="gasto-cat" class="field">
-        <option value="Supermercado">Supermercado</option>
-        <option value="Cuentas / Hogar">Cuentas / Hogar</option>
-        <option value="Transporte">Transporte</option>
-        <option value="Comida fuera">Comida fuera</option>
-        <option value="Salud">Salud</option>
-        <option value="Ocio / Compras">Ocio / Compras</option>
-        <option value="Otros">Otros</option>
+      <select id="gasto-tipo" class="field" onchange="actualizarCategoriasMovimiento()">
+        <option value="gasto">Gasto (-)</option>
+        <option value="ingreso">Depósito / Ingreso extra (+)</option>
       </select>
+      <input id="gasto-desc" class="field" placeholder="Descripción (ej. Supermercado o Trabajo extra)" />
+      <select id="gasto-cat" class="field"></select>
       <input id="gasto-monto" class="field" type="number" placeholder="Monto (ej. 45000)" />
-      <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="guardarGasto()">Guardar gasto</button>
+      <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="guardarGasto()">Guardar movimiento</button>
     </div>
   </div>
 
@@ -988,7 +988,7 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // CONTROL DE VERSIÓN Y AVISO DE ACTUALIZACIÓN
-    const APP_VERSION = '2.6';
+    const APP_VERSION = '2.7';
     window.aplicarActualizacion = () => {
       localStorage.setItem('mis_cuentas_version', APP_VERSION);
       window.location.replace(window.location.pathname + '?v=' + Date.now());
@@ -1102,18 +1102,30 @@
 
     window.closeModal = () => document.getElementById('modal-backdrop').classList.add('hidden');
 
+    window.actualizarCategoriasMovimiento = (valorSeleccionado = null) => {
+      const tipo = document.getElementById('gasto-tipo').value;
+      const sel = document.getElementById('gasto-cat');
+      const opciones = tipo === 'ingreso'
+        ? ['Pago de cuota', 'Trabajo extra', 'Transferencia / Reembolso', 'Bono / Sueldo extra', 'Otros ingresos']
+        : ['Supermercado', 'Cuentas / Hogar', 'Transporte', 'Comida fuera', 'Salud', 'Ocio / Compras', 'Pago de cuota', 'Otros'];
+      sel.innerHTML = opciones.map(o => `<option value="${o}">${o}</option>`).join('');
+      if (valorSeleccionado && opciones.includes(valorSeleccionado)) sel.value = valorSeleccionado;
+    };
+
     window.openGastoModal = (gasto = null) => {
       if (gasto) {
         editGastoId = gasto.id;
-        document.getElementById('modal-gasto-titulo').textContent = 'Editar gasto';
+        document.getElementById('modal-gasto-titulo').textContent = 'Editar movimiento';
+        document.getElementById('gasto-tipo').value = gasto.tipo || 'gasto';
+        actualizarCategoriasMovimiento(gasto.categoria);
         document.getElementById('gasto-desc').value = gasto.descripcion;
-        document.getElementById('gasto-cat').value = gasto.categoria;
         document.getElementById('gasto-monto').value = gasto.monto;
       } else {
         editGastoId = null;
-        document.getElementById('modal-gasto-titulo').textContent = 'Nuevo gasto';
+        document.getElementById('modal-gasto-titulo').textContent = 'Nuevo movimiento';
+        document.getElementById('gasto-tipo').value = 'gasto';
+        actualizarCategoriasMovimiento();
         document.getElementById('gasto-desc').value = '';
-        document.getElementById('gasto-cat').value = 'Supermercado';
         document.getElementById('gasto-monto').value = '';
       }
       document.getElementById('modal-gasto-backdrop').classList.remove('hidden');
@@ -1309,7 +1321,7 @@
       document.getElementById('header-title').textContent = titles[view];
       document.getElementById('fab-btn').classList.toggle('hidden', view === 'ajustes' || view === 'calendario');
       if (view === 'gastos') {
-        document.getElementById('fab-text').textContent = 'Registrar Gasto';
+        document.getElementById('fab-text').textContent = 'Registrar Movimiento';
         cargarGastos();
       } else if (view === 'viajes') {
         document.getElementById('fab-text').textContent = viajeActivo ? 'Agregar Gasto' : 'Nuevo Viaje';
@@ -1473,12 +1485,10 @@
           .eq('id', editDeudaId);
         if (eUpd) return alert('Error al actualizar: ' + eUpd.message);
 
-        // Solo tocar cuotas si cambió el monto total o la cantidad de cuotas
         if (cambioMonto || cambioCuotas || cambioMesInicio) {
           const cuotasExistentes = [...(deudaOriginal?.cuotas || [])].sort((a, b) => a.numero - b.numero);
           const montoCuota = Math.round(montoTotal / numCuotas);
 
-          // Actualizar monto de las cuotas existentes que se conservan (sin tocar pagada ni comprobante_path)
           const aConservar = cuotasExistentes.filter(c => c.numero <= numCuotas);
           if (cambioMonto || cambioMesInicio) {
             for (const c of aConservar) {
@@ -1490,13 +1500,11 @@
             }
           }
 
-          // Si se redujo el número de cuotas, borrar solo las sobrantes
           const sobrantes = cuotasExistentes.filter(c => c.numero > numCuotas);
           if (sobrantes.length > 0) {
             await supabase.from('cuotas').delete().in('id', sobrantes.map(c => c.id));
           }
 
-          // Si se aumentó el número de cuotas, agregar solo las nuevas al final
           if (numCuotas > cuotasExistentes.length) {
             const ultimaFecha = cuotasExistentes.length > 0
               ? new Date(cuotasExistentes[cuotasExistentes.length - 1].fecha_vencimiento + 'T00:00:00')
@@ -1717,14 +1725,47 @@
         checkbox.checked = !pagada;
         return alert('Error: ' + error.message);
       }
+
+      let deudaEncontrada = null;
+      let cuotaEncontrada = null;
       for (const d of todasDeudas) {
         const encontrada = (d.cuotas || []).find(c => c.id === id);
-        if (encontrada) encontrada.pagada = pagada;
+        if (encontrada) {
+          encontrada.pagada = pagada;
+          deudaEncontrada = d;
+          cuotaEncontrada = encontrada;
+          break;
+        }
       }
+
+      if (deudaEncontrada && cuotaEncontrada) {
+        if (pagada) {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const hoy = new Date();
+            const mesHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+            const tipoMov = deudaEncontrada.tipo === 'me_deben' ? 'ingreso' : 'gasto';
+            const personaNom = deudaEncontrada.personas?.nombre || 'Persona';
+            const desc = `Pago cuota: ${personaNom} - ${deudaEncontrada.producto} (${cuotaEncontrada.numero}/${deudaEncontrada.num_cuotas})`;
+            await supabase.from('gastos_mes').insert({
+              user_id: user.id,
+              mes: mesHoy,
+              tipo: tipoMov,
+              descripcion: desc,
+              categoria: 'Pago de cuota',
+              monto: Number(cuotaEncontrada.monto || 0),
+              cuota_id: id
+            });
+          }
+        } else {
+          await supabase.from('gastos_mes').delete().eq('cuota_id', id);
+        }
+      }
+
       renderizar();
     };
 
-    // GASTOS DEL MES
+    // GASTOS E INGRESOS DEL MES
     window.guardarSueldo = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -1742,15 +1783,16 @@
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       const mes = obtenerMesSeleccionado();
+      const tipo = document.getElementById('gasto-tipo').value;
       const descripcion = document.getElementById('gasto-desc').value.trim();
       const categoria = document.getElementById('gasto-cat').value;
       const monto = Number(document.getElementById('gasto-monto').value);
       if (!descripcion || !monto) return alert('Completa descripción y monto.');
 
       if (editGastoId) {
-        await supabase.from('gastos_mes').update({ descripcion, categoria, monto }).eq('id', editGastoId);
+        await supabase.from('gastos_mes').update({ tipo, descripcion, categoria, monto }).eq('id', editGastoId);
       } else {
-        await supabase.from('gastos_mes').insert({ user_id: user.id, mes, descripcion, categoria, monto });
+        await supabase.from('gastos_mes').insert({ user_id: user.id, mes, tipo, descripcion, categoria, monto });
       }
       closeGastoModal();
       await cargarGastos();
@@ -1762,7 +1804,7 @@
     };
 
     window.borrarGasto = async (id, desc) => {
-      if (!confirm(`¿Borrar gasto "${desc}"?`)) return;
+      if (!confirm(`¿Borrar movimiento "${desc}"?`)) return;
       await supabase.from('gastos_mes').delete().eq('id', id);
       await cargarGastos();
     };
@@ -1778,21 +1820,27 @@
         .select('*')
         .eq('mes', mes)
         .order('created_at', { ascending: false });
-      if (error) return alert('Error al cargar gastos: ' + error.message);
+      if (error) return alert('Error al cargar movimientos: ' + error.message);
       todosGastos = gastos || [];
       renderGastos();
     };
 
     function renderGastos() {
-      const totalGastado = todosGastos.reduce((s, g) => s + Number(g.monto || 0), 0);
-      const disponible = sueldoMes - totalGastado;
-      document.getElementById('gasto-total-lbl').textContent = clp(totalGastado);
+      const soloGastos = todosGastos.filter(g => (g.tipo || 'gasto') === 'gasto');
+      const soloIngresos = todosGastos.filter(g => g.tipo === 'ingreso');
+
+      const totalGastado = soloGastos.reduce((s, g) => s + Number(g.monto || 0), 0);
+      const totalIngresos = soloIngresos.reduce((s, g) => s + Number(g.monto || 0), 0);
+      const disponible = sueldoMes + totalIngresos - totalGastado;
+
+      document.getElementById('gasto-ingreso-lbl').textContent = '+' + clp(totalIngresos);
+      document.getElementById('gasto-total-lbl').textContent = '-' + clp(totalGastado);
       const dispEl = document.getElementById('gasto-disp-lbl');
       dispEl.textContent = clp(disponible);
       dispEl.style.color = disponible < 0 ? 'var(--red)' : 'var(--green-dark)';
 
       const porCat = {};
-      for (const g of todosGastos) porCat[g.categoria] = (porCat[g.categoria] || 0) + Number(g.monto || 0);
+      for (const g of soloGastos) porCat[g.categoria] = (porCat[g.categoria] || 0) + Number(g.monto || 0);
       const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
       const dash = document.getElementById('gastos-dashboard');
       if (cats.length === 0) {
@@ -1811,17 +1859,19 @@
 
       const lista = document.getElementById('lista-gastos');
       if (todosGastos.length === 0) {
-        lista.innerHTML = '<div class="summary-meta">No has registrado gastos en este mes.</div>';
+        lista.innerHTML = '<div class="summary-meta">No has registrado movimientos en este mes.</div>';
         return;
       }
-      lista.innerHTML = todosGastos.map(g => `
+      lista.innerHTML = todosGastos.map(g => {
+        const esIngreso = g.tipo === 'ingreso';
+        return `
         <div class="cuota-row" style="gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div>
               <strong>${g.descripcion}</strong><br/>
-              <span style="color:var(--muted);font-size:12px;">${g.categoria}</span>
+              <span style="color:var(--muted);font-size:12px;">${esIngreso ? '🟢 Ingreso' : '🔴 Gasto'} · ${g.categoria}</span>
             </div>
-            <strong>${clp(g.monto)}</strong>
+            <strong style="color:${esIngreso ? 'var(--green-dark)' : 'var(--red)'};">${esIngreso ? '+' : '-'}${clp(g.monto)}</strong>
           </div>
           <div class="debt-actions" style="margin:0;">
             <button class="btn-sm btn-blue" onclick="editarGasto('${g.id}')">✏️ Editar</button>
@@ -1834,7 +1884,8 @@
             `}
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // VIAJES
