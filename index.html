@@ -988,7 +988,7 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // CONTROL DE VERSIÓN Y AVISO DE ACTUALIZACIÓN
-    const APP_VERSION = '2.4';
+    const APP_VERSION = '2.5';
     window.aplicarActualizacion = () => {
       localStorage.setItem('mis_cuentas_version', APP_VERSION);
       window.location.replace(window.location.pathname + '?v=' + Date.now());
@@ -1061,6 +1061,9 @@
     };
 
     window.openModal = (deuda = null) => {
+      const inputMesInicio = document.getElementById('fMesInicio');
+      const inputPagadas = document.getElementById('fCuotasPagadas');
+
       if (deuda) {
         editDeudaId = deuda.id;
         editPersonaId = deuda.persona_id;
@@ -1072,6 +1075,12 @@
         document.getElementById('cuotas').value = deuda.num_cuotas;
         document.getElementById('persona-email').value = deuda.personas?.email || '';
         document.getElementById('persona-notificar').checked = Boolean(deuda.personas?.notificar_deudor);
+
+        if (deuda.cuotas && deuda.cuotas.length > 0) {
+          const primera = [...deuda.cuotas].sort((a, b) => a.numero - b.numero)[0];
+          inputMesInicio.value = (primera?.fecha_vencimiento || '').slice(0, 7);
+          inputPagadas.value = deuda.cuotas.filter(c => c.pagada).length;
+        }
       } else {
         editDeudaId = null;
         editPersonaId = null;
@@ -1083,6 +1092,10 @@
         document.getElementById('cuotas').value = '3';
         document.getElementById('persona-email').value = '';
         document.getElementById('persona-notificar').checked = false;
+
+        const hoy = new Date();
+        inputMesInicio.value = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+        inputPagadas.value = '0';
       }
       document.getElementById('modal-backdrop').classList.remove('hidden');
     };
