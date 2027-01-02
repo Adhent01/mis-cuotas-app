@@ -1,6 +1,6 @@
 {
-  "name": "Mis Cuentas",
-  "short_name": "Mis Cuentas",
+  "name": "Adhen · Mis Gastos",
+  "short_name": "Mis Gastos",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0f1c2e",
