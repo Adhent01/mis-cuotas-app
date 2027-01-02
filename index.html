@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Mis Cuentas</title>
+  <link rel="apple-touch-icon" href="logo.png" />
   <style>
     :root {
       --bg: #f4f6f8;
@@ -613,6 +614,77 @@
       margin-bottom: 4px;
       margin-left: 2px;
     }
+
+    /* INFORME DE VIAJE (PDF / IMPRIMIR) */
+    #print-report { display: none; }
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      .app, .auth-wrap, .reset-box, .update-banner, .modal-backdrop, .fab, .bottom-nav { display: none !important; }
+      #print-report {
+        display: block !important;
+        width: 100%;
+        color: #0f172a;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        padding: 16px 20px;
+      }
+      .rep-header {
+        background: #0f1c2e;
+        color: #ffffff;
+        padding: 18px 22px;
+        border-radius: 12px;
+        border-bottom: 4px solid #d4af37;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .rep-brand { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #d4af37; font-weight: 700; margin-bottom: 4px; }
+      .rep-title { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
+      .rep-sub { font-size: 12px; color: #cbd5e1; margin: 0; }
+      .rep-logo { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; }
+      .rep-section { margin-bottom: 18px; page-break-inside: avoid; }
+      .rep-h2 {
+        font-size: 14px;
+        font-weight: 800;
+        color: #0f1c2e;
+        border-left: 4px solid #d4af37;
+        padding-left: 8px;
+        margin: 0 0 8px;
+      }
+      .rep-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .rep-table th {
+        background: #0f1c2e;
+        color: #fff;
+        text-align: left;
+        padding: 7px 10px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .rep-table td { padding: 7px 10px; border-bottom: 1px solid #e2e8f0; }
+      .rep-table tr:nth-child(even) td { background: #f8fafc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .rep-total-row td {
+        background: #ecfdf5 !important;
+        color: #065f46;
+        font-weight: 800;
+        border-top: 2px solid #16a34a;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .rep-right { text-align: right !important; }
+      .rep-green { color: #15803d; font-weight: 700; }
+      .rep-red { color: #dc2626; font-weight: 700; }
+      .rep-footer {
+        margin-top: 20px;
+        padding-top: 8px;
+        border-top: 1px solid #cbd5e1;
+        font-size: 10px;
+        color: #64748b;
+        display: flex;
+        justify-content: space-between;
+      }
+    }
   </style>
 </head>
 <body>
@@ -771,9 +843,10 @@
 
       <!-- Detalle de un viaje seleccionado -->
       <div id="viaje-detalle-view" class="hidden">
-        <div class="debt-actions" style="justify-content:space-between;margin-bottom:10px;">
+        <div class="debt-actions" style="justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
           <button class="btn-sm btn-soft" onclick="volverAListaViajes()">← Volver a viajes</button>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-sm btn-green" onclick="generarInformeViaje()">📄 Generar informe</button>
             <button class="btn-sm btn-blue" onclick="editarViajeActual()">✏️ Editar viaje</button>
             <button class="btn-sm btn-danger" onclick="borrarViajeActual()">🗑️ Borrar</button>
           </div>
@@ -980,6 +1053,9 @@
     </div>
   </div>
 
+  <!-- CONTENEDOR DEL INFORME IMPRIMIBLE -->
+  <div id="print-report"></div>
+
   <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -988,7 +1064,7 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // CONTROL DE VERSIÓN Y AVISO DE ACTUALIZACIÓN
-    const APP_VERSION = '2.7';
+    const APP_VERSION = '2.8';
     window.aplicarActualizacion = () => {
       localStorage.setItem('mis_cuentas_version', APP_VERSION);
       window.location.replace(window.location.pathname + '?v=' + Date.now());
@@ -1975,6 +2051,138 @@
       await supabase.from('viajes').delete().eq('id', viajeActivo.id);
       volverAListaViajes();
       await cargarViajes();
+    };
+
+    window.generarInformeViaje = () => {
+      if (!viajeActivo) return;
+
+      const hoy = new Date().toLocaleDateString('es-CL');
+      const totalViaje = viajeGastos.reduce((s, g) => s + Number(g.monto || 0), 0);
+      const fondo = Number(viajeActivo.fondo || 0);
+      const gastadoFondo = viajeGastos.filter(g => g.pagado_por === 'Fondo común').reduce((s, g) => s + Number(g.monto || 0), 0);
+      const restanteFondo = fondo - gastadoFondo;
+
+      // Resumen por categoría
+      const porCat = {};
+      for (const g of viajeGastos) {
+        porCat[g.categoria] = (porCat[g.categoria] || 0) + Number(g.monto || 0);
+      }
+      const filasCat = Object.entries(porCat)
+        .sort((a, b) => b[1] - a[1])
+        .map(([cat, sum]) => `<tr><td>${cat}</td><td class="rep-right">${clp(sum)}</td></tr>`)
+        .join('');
+
+      // Desglose por participante (solo gastos de bolsillo)
+      const parts = (viajeActivo.participantes || 'Persona 1, Persona 2').split(',').map(s => s.trim()).filter(Boolean);
+      const bolsillo = viajeGastos.filter(g => g.pagado_por !== 'Fondo común');
+      const totalBolsillo = bolsillo.reduce((s, g) => s + Number(g.monto || 0), 0);
+      const cuotaJusta = parts.length > 0 ? Math.round(totalBolsillo / parts.length) : 0;
+
+      const pagado = {};
+      for (const p of parts) pagado[p] = 0;
+      for (const g of bolsillo) pagado[g.pagado_por] = (pagado[g.pagado_por] || 0) + Number(g.monto || 0);
+
+      const filasPersonas = parts.map(p => {
+        const pago = pagado[p] || 0;
+        const diff = pago - cuotaJusta;
+        const estado = diff > 0
+          ? `<span class="rep-green">Le deben ${clp(diff)}</span>`
+          : diff < 0
+            ? `<span class="rep-red">Debe ${clp(Math.abs(diff))}</span>`
+            : 'Al día';
+        return `
+          <tr>
+            <td><strong>${p}</strong></td>
+            <td class="rep-right">${clp(pago)}</td>
+            <td class="rep-right">${clp(cuotaJusta)}</td>
+            <td class="rep-right">${estado}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Detalle de todos los gastos
+      const filasDetalle = viajeGastos.map(g => `
+        <tr>
+          <td>${g.descripcion}</td>
+          <td>${g.categoria}</td>
+          <td>${g.pagado_por}</td>
+          <td class="rep-right"><strong>${clp(g.monto)}</strong></td>
+        </tr>
+      `).join('');
+
+      const html = `
+        <div class="rep-header">
+          <div>
+            <div class="rep-brand">Adhen · Mis Gastos</div>
+            <div class="rep-title">${viajeActivo.nombre}</div>
+            <p class="rep-sub">Informe de gastos de viaje · Generado el ${hoy}</p>
+          </div>
+          <img class="rep-logo" src="logo.png" alt="Adhen Mis Gastos" />
+        </div>
+
+        <div class="rep-section">
+          <h2 class="rep-h2">1. Resumen por categoría</h2>
+          <table class="rep-table">
+            <thead>
+              <tr><th>Categoría</th><th class="rep-right">Monto</th></tr>
+            </thead>
+            <tbody>
+              ${filasCat || '<tr><td colspan="2">Sin gastos registrados.</td></tr>'}
+              <tr class="rep-total-row">
+                <td>Total del viaje</td>
+                <td class="rep-right">${clp(totalViaje)}</td>
+              </tr>
+              ${fondo > 0 ? `
+                <tr><td>Fondo común inicial</td><td class="rep-right">${clp(fondo)}</td></tr>
+                <tr><td>Gastado del fondo común</td><td class="rep-right">${clp(gastadoFondo)}</td></tr>
+                <tr><td>Saldo restante del fondo</td><td class="rep-right ${restanteFondo < 0 ? 'rep-red' : 'rep-green'}">${clp(restanteFondo)}</td></tr>
+              ` : ''}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rep-section">
+          <h2 class="rep-h2">2. Cuánto paga cada uno (gastos de bolsillo)</h2>
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th>Persona</th>
+                <th class="rep-right">Pagó</th>
+                <th class="rep-right">Cuota justa</th>
+                <th class="rep-right">Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${totalBolsillo > 0 ? filasPersonas : '<tr><td colspan="4">Todos los gastos registrados salieron del fondo común o aún no hay gastos.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rep-section">
+          <h2 class="rep-h2">3. Detalle de gastos (${viajeGastos.length})</h2>
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th>Descripción</th>
+                <th>Categoría</th>
+                <th>Pagó</th>
+                <th class="rep-right">Monto</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filasDetalle || '<tr><td colspan="4">Sin gastos registrados.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rep-footer">
+          <span>Adhen · Mis Gastos</span>
+          <span>Montos redondeados al peso (CLP)</span>
+        </div>
+      `;
+
+      document.getElementById('print-report').innerHTML = html;
+      setTimeout(() => window.print(), 150);
     };
 
     async function cargarViajeGastos() {
